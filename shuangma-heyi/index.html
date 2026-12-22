@@ -43,6 +43,7 @@
         font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
         padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
       }
+      body.modal-open { overflow: hidden; }
       button, input { font: inherit; color: inherit; }
       button { cursor: pointer; }
       :focus-visible { outline: 3px solid rgba(22, 119, 255, .55); outline-offset: 2px; }
@@ -70,7 +71,7 @@
       }
       @media (min-width: 920px) {
         .layout {
-          grid-template-columns: 424px 1fr;
+          grid-template-columns: 440px 1fr;
           grid-template-areas: "upload preview" "settings preview";
           align-items: start;
         }
@@ -127,10 +128,17 @@
 
       /* 预览 */
       .canvas-box { display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
-      canvas#poster { max-width: 100%; height: auto; border-radius: 8px; box-shadow: 0 14px 36px rgba(0,0,0,.22); background: #fff; }
+      .canvas-btn { border: 0; padding: 0; background: none; display: block; max-width: 100%; }
+      canvas#poster { max-width: 100%; height: auto; border-radius: 8px; box-shadow: 0 14px 36px rgba(0,0,0,.22); background: #fff; display: block; }
       .canvas-box.landscape canvas#poster { width: 100%; }
-      .canvas-box.portrait canvas#poster { width: min(100%, 430px); }
-      .actions { display: flex; gap: 10px; margin-top: 14px; }
+      .canvas-box.portrait .canvas-btn { width: min(100%, 430px); }
+      .canvas-box.portrait canvas#poster { width: 100%; }
+      .btn-zoom {
+        width: 100%; min-height: 44px; margin-top: 12px; border-radius: 12px; font-weight: 800; font-size: 15px;
+        border: 1.5px dashed color-mix(in srgb, var(--alipay) 55%, var(--line));
+        background: color-mix(in srgb, var(--alipay) 7%, var(--surface)); color: var(--ink);
+      }
+      .actions { display: flex; gap: 10px; margin-top: 12px; }
       .btn-download {
         flex: 1; min-height: 52px; border: 0; border-radius: 14px; color: #fff;
         font-size: 17px; font-weight: 800; letter-spacing: .02em;
@@ -148,9 +156,9 @@
       @media (prefers-color-scheme: dark) { .status.ok { color: #3ddc84; } }
 
       /* 设置 */
-      .field { margin-bottom: 14px; }
-      .field label { display: block; font-size: 13.5px; font-weight: 700; margin-bottom: 7px; }
-      .field label small { color: var(--ink-2); font-weight: 400; }
+      .field { margin-bottom: 16px; }
+      .field > label { display: block; font-size: 13.5px; font-weight: 700; margin-bottom: 7px; }
+      .field > label small { color: var(--ink-2); font-weight: 400; }
       .field input[type="text"] {
         width: 100%; min-height: 44px; padding: 9px 13px; border-radius: 11px;
         border: 1.5px solid var(--line); background: var(--surface-2); font-size: 15px;
@@ -162,32 +170,46 @@
       .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
       .seg button {
         min-height: 42px; border: 0; border-radius: 9px; background: transparent;
-        font-weight: 700; font-size: 14.5px; color: var(--ink-2);
+        font-weight: 700; font-size: 14.5px; color: var(--ink-2); padding: 0 4px;
       }
       .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 2px 8px rgba(0,0,0,.12); }
       .seg button .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
 
+      /* 模板画廊：真实渲染的缩略图预览 */
       .templates { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+      @media (max-width: 380px) { .templates { grid-template-columns: repeat(2, 1fr); } }
+      .tpl {
+        border: 2px solid var(--line); border-radius: 14px; background: var(--surface);
+        padding: 6px 6px 8px; text-align: center; position: relative; min-width: 0;
+      }
+      .tpl canvas { width: 100%; height: auto; display: block; border-radius: 9px; background: #fff; box-shadow: 0 3px 10px rgba(0,0,0,.14); }
+      .tpl .tpl-name { display: block; font-size: 13px; font-weight: 800; margin-top: 7px; }
+      .tpl .tpl-slogan {
+        display: block; font-size: 11px; color: var(--ink-2); line-height: 1.35; margin-top: 2px;
+        min-height: 2.7em;
+      }
+      .tpl[aria-pressed="true"] { border-color: var(--alipay); background: color-mix(in srgb, var(--alipay) 6%, var(--surface)); }
+      .tpl .tpl-check {
+        position: absolute; top: 10px; right: 10px; width: 24px; height: 24px; border-radius: 50%;
+        background: var(--alipay); color: #fff; font-size: 14px; font-weight: 800;
+        display: none; place-items: center; box-shadow: 0 3px 8px rgba(0,0,0,.25);
+      }
+      .tpl[aria-pressed="true"] .tpl-check { display: grid; }
+      .tpl:active { filter: brightness(.97); }
       .btn-random {
         width: 100%; min-height: 46px; border-radius: 12px; font-weight: 800; font-size: 15px;
         border: 1.5px dashed color-mix(in srgb, var(--alipay) 55%, var(--line));
         background: color-mix(in srgb, var(--alipay) 7%, var(--surface)); color: var(--ink);
       }
       .btn-random:active { filter: brightness(.96); }
-      .tpl { border: 2px solid var(--line); border-radius: 13px; background: var(--surface); padding: 7px 7px 8px; text-align: center; }
-      .tpl[aria-pressed="true"] { border-color: var(--alipay); }
-      .tpl .swatch { height: 52px; border-radius: 8px; margin-bottom: 6px; position: relative; overflow: hidden; border: 1px solid rgba(0,0,0,.08); }
-      .tpl .swatch::after {
-        content: ""; position: absolute; left: 50%; top: 58%; transform: translate(-50%,-50%);
-        width: 22px; height: 22px; border-radius: 4px; background: #fff;
-        box-shadow: -16px 0 0 #fff, 16px 0 0 #fff;
+
+      /* 文案 chips */
+      .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
+      .chip {
+        min-height: 36px; padding: 6px 13px; border-radius: 999px; font-size: 13px; font-weight: 600;
+        border: 1.5px solid var(--line); background: var(--surface-2); color: var(--ink);
       }
-      .tpl .sw-classic { background: linear-gradient(90deg, var(--wechat) 50%, var(--alipay) 50%) top / 100% 34% no-repeat, #eef2f5; }
-      .tpl .sw-minimal { background: #ffffff; }
-      .tpl .sw-dark { background: #161b23; }
-      .tpl .sw-festive { background: linear-gradient(180deg, #c81e1e, #8f1414); }
-      .tpl .sw-festive::after { background: #fff7e0; box-shadow: -16px 0 0 #fff7e0, 16px 0 0 #fff7e0; }
-      .tpl span { font-size: 13px; font-weight: 700; }
+      .chip:active { border-color: var(--alipay); }
 
       .adjust { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 16px; }
       .adjust h3 { font-size: 14.5px; margin: 0 0 4px; }
@@ -205,6 +227,47 @@
 
       .tips { margin: 16px 4px 0; color: var(--ink-2); font-size: 13px; line-height: 1.7; }
       .tips b { color: var(--ink); }
+
+      /* 最终效果大图预览 */
+      .modal {
+        position: fixed; inset: 0; z-index: 50; display: none;
+        background: rgba(10, 14, 20, .78); backdrop-filter: blur(8px);
+      }
+      .modal.open { display: block; }
+      .modal-inner {
+        height: 100%; max-width: 560px; margin: 0 auto; padding: 14px 14px calc(14px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        display: flex; flex-direction: column; gap: 10px;
+      }
+      .modal-head { display: flex; align-items: center; gap: 10px; color: #fff; }
+      .modal-head .modal-title { flex: 1; min-width: 0; }
+      .modal-head .modal-title b { font-size: 17px; display: block; }
+      .modal-head .modal-title span { font-size: 13px; color: rgba(255,255,255,.75); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .modal-close {
+        flex: none; width: 42px; height: 42px; border-radius: 50%; border: 0;
+        background: rgba(255,255,255,.16); color: #fff; font-size: 18px; line-height: 1;
+      }
+      .modal-img-box { flex: 1; min-height: 0; display: grid; place-items: center; }
+      .modal-img-box img {
+        max-width: 100%; max-height: 100%; border-radius: 12px; display: block;
+        box-shadow: 0 24px 60px rgba(0,0,0,.55); background: #fff;
+      }
+      .modal-note { color: rgba(255,255,255,.78); font-size: 13px; text-align: center; margin: 0; line-height: 1.5; }
+      .modal-actions { display: flex; gap: 10px; }
+      .modal-actions .btn-nav {
+        flex: none; min-height: 50px; padding: 0 16px; border-radius: 13px; font-weight: 800; font-size: 15px;
+        border: 1.5px solid rgba(255,255,255,.35); background: rgba(255,255,255,.10); color: #fff;
+      }
+      .modal-actions .btn-use {
+        flex: 1; min-height: 50px; border: 0; border-radius: 13px; font-weight: 800; font-size: 16px;
+        background: linear-gradient(90deg, var(--wechat), var(--alipay)); color: #fff;
+      }
+      .modal-actions .btn-dl {
+        flex: 1; min-height: 50px; border-radius: 13px; font-weight: 800; font-size: 15px;
+        border: 1.5px solid rgba(255,255,255,.35); background: #fff; color: #17202b;
+      }
+      @media (max-width: 420px) {
+        .modal-actions .btn-nav { padding: 0 12px; }
+      }
 
       /* 手机底部固定下载栏 */
       .mobile-bar { display: none; }
@@ -227,7 +290,7 @@
         <div class="mark" aria-hidden="true"><span></span><span></span><b>¥</b></div>
         <div>
           <h1>微信 + 支付宝，合成一张收款图</h1>
-          <p>上传两个收款码，15 种模板、花纹、字体随便搭，一键导出高清图，贴柜台、发朋友圈都行。图片只在你的手机里处理，不上传。</p>
+          <p>上传两个收款码，挑一款卡通模板、配一句好听的文案，一键导出高清图。点任意模板，就能看最终大图效果。图片只在你的手机里处理，不上传。</p>
         </div>
       </div>
 
@@ -264,10 +327,13 @@
         <!-- 预览 -->
         <section class="card preview-card" aria-labelledby="h-preview">
           <h2 id="h-preview"><span class="step">2</span>预览效果</h2>
-          <p class="hint">顾客扫哪个码，就用哪个 App 付款，两个码各扫各的。</p>
+          <p class="hint">顾客扫哪个码，就用哪个 App 付款，两个码各扫各的。点大图可以放大看最终效果。</p>
           <div class="canvas-box portrait" id="canvas-box">
-            <canvas id="poster" width="1080" height="1640" aria-label="合成后的收款图预览"></canvas>
+            <button class="canvas-btn" type="button" id="canvas-btn" aria-label="放大查看最终效果">
+              <canvas id="poster" width="1080" height="1780" aria-label="合成后的收款图预览"></canvas>
+            </button>
           </div>
+          <button class="btn-zoom" type="button" id="btn-zoom">点击看最终大图效果</button>
           <div class="actions">
             <button class="btn-download" type="button" data-download>下载合成图</button>
             <button class="btn-copy" type="button" data-copy>复制图片</button>
@@ -277,8 +343,31 @@
 
         <!-- 设置 -->
         <section class="card settings-card" aria-labelledby="h-settings">
-          <h2 id="h-settings"><span class="step">3</span>调整版式</h2>
-          <p class="hint">改完立刻在预览里生效。</p>
+          <h2 id="h-settings"><span class="step">3</span>选模板、配文案</h2>
+          <p class="hint">下面每张小图都是真实效果预览，点一下就能看最终大图，左右切换慢慢挑。</p>
+
+          <div class="field">
+            <label>排版方向</label>
+            <div class="seg" id="layout-seg" role="group" aria-label="排版方向">
+              <button type="button" data-layout="vertical" aria-pressed="true">上下版 · 适合贴墙</button>
+              <button type="button" data-layout="horizontal" aria-pressed="false">左右版 · 适合柜台</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>模板样式 <small>（3 款经典配色 + 11 款卡通图案，点一下看最终效果）</small></label>
+            <div class="templates" id="template-grid" role="group" aria-label="模板样式"></div>
+          </div>
+
+          <div class="field">
+            <button class="btn-random" type="button" id="btn-random">不知道选哪个？随机换一套</button>
+          </div>
+
+          <div class="field">
+            <label for="slogan-text">图上文案 <small>（换模板会自动配一句，也可以自己改）</small></label>
+            <input type="text" id="slogan-text" maxlength="18" value="你今天付款的样子就很美丽" autocomplete="off" />
+            <div class="chips" id="slogan-chips" role="group" aria-label="常用文案"></div>
+          </div>
 
           <div class="two-fields">
             <div class="field">
@@ -293,35 +382,6 @@
           <div class="field">
             <label for="footer-text">底部小字</label>
             <input type="text" id="footer-text" maxlength="24" value="微信 · 支付宝 均可付款" autocomplete="off" />
-          </div>
-
-          <div class="field">
-            <label>排版方向</label>
-            <div class="seg" id="layout-seg" role="group" aria-label="排版方向">
-              <button type="button" data-layout="vertical" aria-pressed="true">上下版 · 适合贴墙</button>
-              <button type="button" data-layout="horizontal" aria-pressed="false">左右版 · 适合柜台</button>
-            </div>
-          </div>
-
-          <div class="field">
-            <label>模板样式 <small>（15 种，点一下换一套）</small></label>
-            <div class="templates" id="template-grid" role="group" aria-label="模板样式">
-              <button class="tpl" type="button" data-template="classic" aria-pressed="true"><div class="swatch sw-classic"></div><span>经典双色</span></button>
-              <button class="tpl" type="button" data-template="minimal" aria-pressed="false"><div class="swatch sw-minimal"></div><span>简洁白</span></button>
-              <button class="tpl" type="button" data-template="candy" aria-pressed="false"><div class="swatch" style="background:linear-gradient(90deg,#ff5c8a,#ffb03d,#07c160,#1677ff) top/100% 34% no-repeat,#fff2f7"></div><span>糖果彩虹</span></button>
-              <button class="tpl" type="button" data-template="mint" aria-pressed="false"><div class="swatch" style="background:linear-gradient(90deg,#07c160,#0aa873) top/100% 34% no-repeat,#dff8ec"></div><span>薄荷绿</span></button>
-              <button class="tpl" type="button" data-template="sakura" aria-pressed="false"><div class="swatch" style="background:linear-gradient(90deg,#ff7eb6,#ff5c8a) top/100% 34% no-repeat,#ffe6f0"></div><span>樱花粉</span></button>
-              <button class="tpl" type="button" data-template="sky" aria-pressed="false"><div class="swatch" style="background:linear-gradient(90deg,#1677ff,#4096ff) top/100% 34% no-repeat,#e2f0ff"></div><span>天空蓝</span></button>
-              <button class="tpl" type="button" data-template="sunset" aria-pressed="false"><div class="swatch" style="background:linear-gradient(160deg,#ff9a56,#ff5c7a)"></div><span>晚霞橙</span></button>
-              <button class="tpl" type="button" data-template="grape" aria-pressed="false"><div class="swatch" style="background:linear-gradient(90deg,#7c4dff,#b04dff) top/100% 34% no-repeat,#eee4ff"></div><span>葡萄紫</span></button>
-              <button class="tpl" type="button" data-template="lemon" aria-pressed="false"><div class="swatch" style="background:linear-gradient(90deg,#f5b301,#ffcf3f) top/100% 34% no-repeat,#fff7cf"></div><span>柠檬黄</span></button>
-              <button class="tpl" type="button" data-template="forest" aria-pressed="false"><div class="swatch" style="background:linear-gradient(90deg,#2e7d32,#558b2f) top/100% 34% no-repeat,#e4f2da"></div><span>森系绿</span></button>
-              <button class="tpl" type="button" data-template="ocean" aria-pressed="false"><div class="swatch" style="background:linear-gradient(160deg,#063b4d,#0a7e8c)"></div><span>深海青</span></button>
-              <button class="tpl" type="button" data-template="neon" aria-pressed="false"><div class="swatch" style="background:linear-gradient(160deg,#0d0221,#2a0a4a)"></div><span>霓虹夜</span></button>
-              <button class="tpl" type="button" data-template="gold" aria-pressed="false"><div class="swatch" style="background:linear-gradient(160deg,#191919,#3a2c17)"></div><span>黑金</span></button>
-              <button class="tpl" type="button" data-template="festive" aria-pressed="false"><div class="swatch sw-festive"></div><span>喜庆红</span></button>
-              <button class="tpl" type="button" data-template="dark" aria-pressed="false"><div class="swatch sw-dark"></div><span>深夜黑</span></button>
-            </div>
           </div>
 
           <div class="field">
@@ -347,8 +407,8 @@
             <div class="field">
               <label>字体风格</label>
               <div class="seg" id="font-seg" role="group" aria-label="字体风格">
-                <button type="button" data-font="hei" aria-pressed="true">黑体</button>
-                <button type="button" data-font="round" aria-pressed="false">圆润</button>
+                <button type="button" data-font="hei" aria-pressed="false">黑体</button>
+                <button type="button" data-font="round" aria-pressed="true">圆润</button>
                 <button type="button" data-font="song" aria-pressed="false">宋体</button>
                 <button type="button" data-font="kai" aria-pressed="false">楷体</button>
               </div>
@@ -361,10 +421,6 @@
               <input type="range" id="title-size" min="70" max="130" step="5" value="100" />
               <output id="title-size-out">100%</output>
             </div>
-          </div>
-
-          <div class="field">
-            <button class="btn-random" type="button" id="btn-random">不知道选哪个？随机换一套</button>
           </div>
 
           <div class="adjust">
@@ -408,18 +464,45 @@
       <button class="btn-copy" type="button" data-copy>复制</button>
     </div>
 
+    <!-- 最终效果大图预览 -->
+    <div class="modal" id="preview-modal" role="dialog" aria-modal="true" aria-labelledby="modal-name">
+      <div class="modal-inner">
+        <div class="modal-head">
+          <div class="modal-title">
+            <b id="modal-name">橘猫招财</b>
+            <span id="modal-slogan">你今天付款的样子就很美丽</span>
+          </div>
+          <button class="modal-close" type="button" id="modal-close" aria-label="关闭预览">✕</button>
+        </div>
+        <div class="modal-img-box">
+          <img id="modal-img" alt="收款图最终效果大图预览" />
+        </div>
+        <p class="modal-note" id="modal-note">这就是下载下来的最终效果，左右切换可以换模板对比。</p>
+        <div class="modal-actions">
+          <button class="btn-nav" type="button" id="modal-prev">‹ 上一个</button>
+          <button class="btn-use" type="button" id="modal-use">就用这个</button>
+          <button class="btn-nav" type="button" id="modal-next">下一个 ›</button>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-dl" type="button" data-download>下载这张合成图</button>
+        </div>
+      </div>
+    </div>
+
     <script>
       (function () {
         "use strict";
         var WECHAT = "#07c160", ALIPAY = "#1677ff";
         var state = {
           layout: "vertical",
-          template: "classic",
+          template: "cat",
           pattern: "none",
           cardStyle: "white",
-          fontStyle: "hei",
+          fontStyle: "round",
           titleScale: 100,
-          shop: "", title: "扫码付款", footer: "微信 · 支付宝 均可付款",
+          shop: "", title: "扫码付款",
+          slogan: "你今天付款的样子就很美丽",
+          footer: "微信 · 支付宝 均可付款",
           adjustTarget: "wechat",
           order: ["wechat", "alipay"],
           slots: {
@@ -429,71 +512,111 @@
         };
 
         var canvas = document.getElementById("poster");
-        var ctx = canvas.getContext("2d");
         var canvasBox = document.getElementById("canvas-box");
         var statusEl = document.getElementById("status");
+        var ctx = canvas.getContext("2d");
+        var R = null; /* 当前绘制参数（主图或模板缩略图） */
 
         function setStatus(msg, kind) {
           statusEl.textContent = msg || "";
           statusEl.className = "status" + (kind ? " " + kind : "");
         }
 
-        /* ---------- 模板配色 ---------- */
+        /* ---------- 模板：3 款经典配色 + 11 款卡通图案 ---------- */
         /* bg / headerBg 可以是纯色字符串，也可以是渐变色标数组 */
         var TEMPLATES = {
-          classic: { bg: "#eef2f5", header: "split", title: "#ffffff", shop: "rgba(255,255,255,.92)",
-                     card: "#ffffff", cardLine: "rgba(23,32,43,.06)", label: "#17202b", sub: "#7a8a9c",
-                     footer: "#5b6a7a", shadow: "rgba(23,32,43,.14)", accent: "#1677ff" },
-          minimal: { bg: "#ffffff", header: "plain", title: "#17202b", shop: "#5b6a7a",
-                     card: "#ffffff", cardLine: "#e3e9f0", label: "#17202b", sub: "#8a99ab",
-                     footer: "#8a99ab", shadow: "rgba(23,32,43,.07)", accent: "#07c160" },
-          candy:   { bg: ["#fff2f7", "#e8f6ff"], header: "band", headerBg: ["#ff5c8a", "#ffb03d", "#07c160", "#1677ff"],
+          cat:     { name: "橘猫招财", decor: "cat", font: "round", slogan: "你今天付款的样子就很美丽",
+                     bg: ["#fff6e8", "#ffe0ba"], header: "band", headerBg: ["#ff9f2e", "#ff7a1a"],
                      title: "#ffffff", shop: "rgba(255,255,255,.94)",
-                     card: "#ffffff", cardLine: "rgba(255,92,138,.16)", label: "#2b2b3a", sub: "#9a8fa8",
-                     footer: "#7a6a8c", shadow: "rgba(160,80,140,.18)", accent: "#ff5c8a" },
-          mint:    { bg: ["#e9fbf2", "#c9f5e0"], header: "band", headerBg: ["#07c160", "#0aa873"],
-                     title: "#ffffff", shop: "rgba(255,255,255,.92)",
-                     card: "#ffffff", cardLine: "rgba(7,160,90,.14)", label: "#0b3d2a", sub: "#6fae90",
-                     footer: "#2f7d5f", shadow: "rgba(7,120,80,.20)", accent: "#07c160" },
-          sakura:  { bg: ["#fff0f6", "#ffd9e8"], header: "band", headerBg: ["#ff7eb6", "#ff5c8a"],
+                     card: "#ffffff", cardLine: "rgba(230,120,20,.16)", label: "#7a3d05", sub: "#c99a68",
+                     footer: "#b06a1e", shadow: "rgba(190,105,20,.24)", accent: "#ff8a1e",
+                     sloganBg: "rgba(255,255,255,.94)", sloganText: "#d96a06" },
+          rainbow: { name: "彩虹云朵", decor: "rainbow", font: "round", slogan: "好运像彩虹一样来到",
+                     bg: ["#eaf6ff", "#d8ecff"], header: "band", headerBg: ["#ff5c8a", "#ffb03d", "#07c160", "#1677ff"],
+                     title: "#ffffff", shop: "rgba(255,255,255,.95)",
+                     card: "#ffffff", cardLine: "rgba(80,140,220,.16)", label: "#23405e", sub: "#8aa6c2",
+                     footer: "#4a7396", shadow: "rgba(60,110,180,.20)", accent: "#ff5c8a",
+                     sloganBg: "rgba(255,255,255,.94)", sloganText: "#e04a7d" },
+          dog:     { name: "柴犬旺财", decor: "dog", font: "round", slogan: "旺旺旺，好运到账",
+                     bg: ["#fdf3e3", "#f7e3c2"], header: "band", headerBg: ["#c97b3f", "#a85e2a"],
                      title: "#ffffff", shop: "rgba(255,255,255,.94)",
+                     card: "#ffffff", cardLine: "rgba(170,100,45,.16)", label: "#6b3d14", sub: "#c09a72",
+                     footer: "#9a6a38", shadow: "rgba(150,90,35,.24)", accent: "#c97b3f",
+                     sloganBg: "rgba(255,255,255,.94)", sloganText: "#a85e2a" },
+          rabbit:  { name: "粉兔月亮", decor: "rabbit", font: "round", slogan: "扫一扫，月亮都笑了",
+                     bg: ["#fff0f6", "#ffd9e8"], header: "band", headerBg: ["#ff8fb8", "#ff5c8a"],
+                     title: "#ffffff", shop: "rgba(255,255,255,.95)",
                      card: "#ffffff", cardLine: "rgba(255,92,138,.18)", label: "#7a2347", sub: "#c98aa6",
-                     footer: "#c2527d", shadow: "rgba(200,80,130,.22)", accent: "#ff7eb6" },
-          sky:     { bg: ["#eaf5ff", "#cfe7ff"], header: "band", headerBg: ["#1677ff", "#4096ff"],
+                     footer: "#c2527d", shadow: "rgba(200,80,130,.22)", accent: "#ff7eb6",
+                     sloganBg: "rgba(255,255,255,.94)", sloganText: "#e04a7d" },
+          panda:   { name: "熊猫抱抱", decor: "panda", font: "round", slogan: "谢谢惠顾，熊猫比心",
+                     bg: ["#eaf7ee", "#cdeeda"], header: "band", headerBg: ["#2f9e6e", "#1f7d54"],
+                     title: "#ffffff", shop: "rgba(255,255,255,.94)",
+                     card: "#ffffff", cardLine: "rgba(35,140,95,.16)", label: "#14402c", sub: "#79ad92",
+                     footer: "#2f7d5f", shadow: "rgba(30,120,80,.22)", accent: "#2f9e6e",
+                     sloganBg: "rgba(255,255,255,.94)", sloganText: "#1f7d54" },
+          koi:     { name: "锦鲤好运", decor: "koi", font: "round", slogan: "付款锦鲤，好运连连",
+                     bg: ["#e8f6ff", "#c9e9fb"], header: "band", headerBg: ["#1d8fd1", "#0f6fb5"],
+                     title: "#ffffff", shop: "rgba(255,255,255,.94)",
+                     card: "#ffffff", cardLine: "rgba(20,130,200,.16)", label: "#0d3f61", sub: "#7aa8c6",
+                     footer: "#2f729e", shadow: "rgba(20,110,180,.22)", accent: "#f2542d",
+                     sloganBg: "rgba(255,255,255,.94)", sloganText: "#0f6fb5" },
+          tea:     { name: "奶茶快乐", decor: "tea", font: "round", slogan: "今天的快乐，是你给的",
+                     bg: ["#fdf1e3", "#f9dfc4"], header: "band", headerBg: ["#d29a63", "#b57a45"],
+                     title: "#ffffff", shop: "rgba(255,255,255,.94)",
+                     card: "#ffffff", cardLine: "rgba(190,135,80,.18)", label: "#6b421c", sub: "#c2a07c",
+                     footer: "#9a7146", shadow: "rgba(160,110,60,.24)", accent: "#ff8fab",
+                     sloganBg: "rgba(255,255,255,.94)", sloganText: "#b57a45" },
+          star:    { name: "星月晚安", decor: "star", font: "round", slogan: "付款的你，闪闪发光",
+                     bg: ["#141c3d", "#2b2a5e"], header: "plain",
+                     title: "#ffffff", shop: "#c9c4ff",
+                     card: "#ffffff", cardLine: "rgba(120,110,220,.18)", label: "#23204d", sub: "#8f8bbd",
+                     footer: "#d9d4ff", shadow: "rgba(0,0,20,.50)", accent: "#ffd166",
+                     sloganBg: "rgba(255,255,255,.14)", sloganText: "#ffe9a8" },
+          flower:  { name: "春日花开", decor: "flower", font: "round", slogan: "愿你有花有钱有好运",
+                     bg: ["#f2fbef", "#dff3d2"], header: "band", headerBg: ["#ff8fab", "#ff6f91"],
+                     title: "#ffffff", shop: "rgba(255,255,255,.95)",
+                     card: "#ffffff", cardLine: "rgba(90,170,80,.18)", label: "#2c5226", sub: "#8ab583",
+                     footer: "#4e7a4a", shadow: "rgba(80,150,70,.22)", accent: "#ff8fab",
+                     sloganBg: "rgba(255,255,255,.94)", sloganText: "#e05a7d" },
+          frog:    { name: "青蛙呱呱", decor: "frog", font: "round", slogan: "呱！谢谢老板",
+                     bg: ["#eafbe7", "#c9f2c0"], header: "band", headerBg: ["#35b558", "#1f9440"],
+                     title: "#ffffff", shop: "rgba(255,255,255,.94)",
+                     card: "#ffffff", cardLine: "rgba(40,160,75,.16)", label: "#14532a", sub: "#76b389",
+                     footer: "#2f7d47", shadow: "rgba(35,140,65,.24)", accent: "#35b558",
+                     sloganBg: "rgba(255,255,255,.94)", sloganText: "#1f9440" },
+          money:   { name: "元宝滚滚", decor: "money", font: "round", slogan: "财源滚滚，福气满满",
+                     bg: ["#fff7d6", "#ffe9a3"], header: "band", headerBg: ["#d99a16", "#b57d0a"],
+                     title: "#ffffff", shop: "rgba(255,255,255,.95)",
+                     card: "#ffffff", cardLine: "rgba(200,150,20,.20)", label: "#6b4a05", sub: "#c2a45e",
+                     footer: "#9a7414", shadow: "rgba(170,125,10,.26)", accent: "#d99a16",
+                     sloganBg: "rgba(255,255,255,.94)", sloganText: "#b57d0a" },
+          classic: { name: "经典双色", decor: "none", font: "hei", slogan: "谢谢惠顾，好运常伴",
+                     bg: "#eef2f5", header: "split",
                      title: "#ffffff", shop: "rgba(255,255,255,.92)",
-                     card: "#ffffff", cardLine: "rgba(22,119,255,.15)", label: "#123a6b", sub: "#7ea6cf",
-                     footer: "#3d6ea5", shadow: "rgba(22,90,180,.20)", accent: "#1677ff" },
-          sunset:  { bg: ["#ff9a56", "#ff5c7a"], header: "plain", title: "#ffffff", shop: "rgba(255,255,255,.94)",
-                     card: "#ffffff", cardLine: "rgba(255,110,90,.18)", label: "#7a2c10", sub: "#c98a6a",
-                     footer: "#ffffff", shadow: "rgba(150,40,40,.35)", accent: "#ffffff" },
-          grape:   { bg: ["#f4ecff", "#e2d4ff"], header: "band", headerBg: ["#7c4dff", "#b04dff"],
-                     title: "#ffffff", shop: "rgba(255,255,255,.92)",
-                     card: "#ffffff", cardLine: "rgba(124,77,255,.16)", label: "#3d1f78", sub: "#a48fd0",
-                     footer: "#7a5cc2", shadow: "rgba(90,50,180,.22)", accent: "#7c4dff" },
-          lemon:   { bg: ["#fffbe0", "#ffedb0"], header: "band", headerBg: ["#f5b301", "#ffcf3f"],
-                     title: "#5c4300", shop: "rgba(92,67,0,.85)",
-                     card: "#ffffff", cardLine: "rgba(200,150,0,.20)", label: "#6b5200", sub: "#c2a95e",
-                     footer: "#9a7b1e", shadow: "rgba(170,130,0,.22)", accent: "#f5b301" },
-          forest:  { bg: ["#eef7ea", "#d6edc6"], header: "band", headerBg: ["#2e7d32", "#558b2f"],
-                     title: "#ffffff", shop: "rgba(255,255,255,.92)",
-                     card: "#ffffff", cardLine: "rgba(46,125,50,.16)", label: "#1e4620", sub: "#82ab7e",
-                     footer: "#4e7a4a", shadow: "rgba(40,100,40,.20)", accent: "#2e7d32" },
-          ocean:   { bg: ["#063b4d", "#0a7e8c"], header: "plain", title: "#ffffff", shop: "#bfeef5",
-                     card: "#ffffff", cardLine: "rgba(10,110,125,.18)", label: "#07303c", sub: "#6fa8b5",
-                     footer: "#d7f3f6", shadow: "rgba(0,30,40,.45)", accent: "#7fe3f0" },
-          neon:    { bg: ["#0d0221", "#2a0a4a"], header: "line", title: "#ffffff", shop: "#c9b8ff",
-                     card: "#1d1038", cardLine: "rgba(255,46,166,.38)", label: "#ffffff", sub: "#a99bd6",
-                     footer: "#c9b8ff", shadow: "rgba(255,46,166,.28)", accent: "#ff2ea6" },
-          gold:    { bg: ["#191919", "#3a2c17"], header: "plain", title: "#f3d27a", shop: "#d8bf8a",
-                     card: "#fffdf5", cardLine: "rgba(190,150,60,.25)", label: "#4a3510", sub: "#b39b62",
-                     footer: "#e6c87a", shadow: "rgba(0,0,0,.50)", accent: "#d4af37" },
-          festive: { bg: ["#c81e1e", "#8f1414"], header: "goldline", title: "#ffe9a8", shop: "#ffd9d9",
+                     card: "#ffffff", cardLine: "rgba(23,32,43,.06)", label: "#17202b", sub: "#7a8a9c",
+                     footer: "#5b6a7a", shadow: "rgba(23,32,43,.14)", accent: "#1677ff",
+                     sloganBg: "rgba(255,255,255,.94)", sloganText: "#2b4a63" },
+          minimal: { name: "简洁白", decor: "none", font: "hei", slogan: "扫一扫，快乐到账",
+                     bg: "#ffffff", header: "plain",
+                     title: "#17202b", shop: "#5b6a7a",
+                     card: "#ffffff", cardLine: "#e3e9f0", label: "#17202b", sub: "#8a99ab",
+                     footer: "#8a99ab", shadow: "rgba(23,32,43,.07)", accent: "#07c160",
+                     sloganBg: "#f0f6f2", sloganText: "#0a7d4a" },
+          festive: { name: "喜庆红", decor: "coins", font: "song", slogan: "招财进宝，财源滚滚",
+                     bg: ["#c81e1e", "#8f1414"], header: "goldline",
+                     title: "#ffe9a8", shop: "#ffd9d9",
                      card: "#fffdf7", cardLine: "rgba(160,30,30,.12)", label: "#7f1d1d", sub: "#b07a6a",
-                     footer: "#ffe9a8", shadow: "rgba(80,0,0,.35)", accent: "#ffd978" },
-          dark:    { bg: "#141a22", header: "line", title: "#ffffff", shop: "#9db0c3",
-                     card: "#1f2833", cardLine: "rgba(255,255,255,.07)", label: "#ffffff", sub: "#8fa3b8",
-                     footer: "#8fa3b8", shadow: "rgba(0,0,0,.45)", accent: "#4096ff" }
+                     footer: "#ffe9a8", shadow: "rgba(80,0,0,.35)", accent: "#ffd978",
+                     sloganBg: "rgba(255,233,168,.16)", sloganText: "#ffe9a8" }
         };
+        var TEMPLATE_ORDER = ["cat", "rainbow", "dog", "rabbit", "panda", "koi", "tea",
+                              "star", "flower", "frog", "money", "classic", "minimal", "festive"];
+        var SLOGANS = [
+          "你今天付款的样子就很美丽", "付款的你，闪闪发光", "谢谢惠顾，好运常伴",
+          "扫一扫，快乐到账", "老板大气，祝你发财", "今天也要元气满满",
+          "招财进宝，财源滚滚", "愿你有钱有闲有好运"
+        ];
         var FONTS = {
           hei: "'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',sans-serif",
           round: "'Yuanti SC','PingFang SC','Hiragino Maru Gothic ProN','Microsoft YaHei','Noto Sans SC',sans-serif",
@@ -501,6 +624,7 @@
           kai: "'Kaiti SC','STKaiti','KaiTi','Noto Serif SC',serif"
         };
 
+        /* ---------- 基础绘图工具 ---------- */
         function rr(x, y, w, h, r) {
           r = Math.min(r, w / 2, h / 2);
           ctx.beginPath();
@@ -511,8 +635,20 @@
           ctx.arcTo(x, y, x + w, y, r);
           ctx.closePath();
         }
+        function circ(x, y, r, fill) {
+          ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+          if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        }
+        function ell(x, y, rx, ry, rot, fill) {
+          ctx.beginPath(); ctx.ellipse(x, y, rx, ry, rot || 0, 0, Math.PI * 2);
+          if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+        }
+        function line(x1, y1, x2, y2, color, w) {
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+          ctx.strokeStyle = color; ctx.lineWidth = w; ctx.lineCap = "round"; ctx.stroke();
+        }
         function font(weight, size) {
-          return weight + " " + size + "px " + (FONTS[state.fontStyle] || FONTS.hei);
+          return weight + " " + size + "px " + (FONTS[R.fontStyle] || FONTS.hei);
         }
         function gradient(stops, x0, y0, x1, y1) {
           var g = ctx.createLinearGradient(x0, y0, x1, y1);
@@ -529,91 +665,433 @@
           }
           return size;
         }
-
-        /* ---------- 绘制合成图 ---------- */
-        function draw() {
-          var vertical = state.layout === "vertical";
-          var W = vertical ? 1080 : 1680;
-          var H = vertical ? 1640 : 1080;
-          if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
-          canvasBox.className = "canvas-box " + (vertical ? "portrait" : "landscape");
-          var t = TEMPLATES[state.template];
-
-          // 背景（纯色或斜向渐变）+ 花纹
-          ctx.fillStyle = paint(t.bg, 0, 0, W * 0.35, H);
-          ctx.fillRect(0, 0, W, H);
-          drawPattern(t, W, H);
-
-          // 头部
-          var headerH = vertical ? 252 : 216;
-          if (t.header === "split") {
-            ctx.fillStyle = WECHAT; ctx.fillRect(0, 0, W / 2, headerH);
-            ctx.fillStyle = ALIPAY; ctx.fillRect(W / 2, 0, W / 2, headerH);
-            // 中间斜切高光
-            ctx.fillStyle = "rgba(255,255,255,.16)";
-            ctx.beginPath();
-            ctx.moveTo(W / 2 - 26, 0); ctx.lineTo(W / 2 + 26, 0);
-            ctx.lineTo(W / 2 - 26, headerH); ctx.lineTo(W / 2 - 78, headerH);
-            ctx.closePath(); ctx.fill();
-          } else if (t.header === "band") {
-            ctx.fillStyle = paint(t.headerBg, 0, 0, W, 0);
-            ctx.fillRect(0, 0, W, headerH);
-            ctx.fillStyle = "rgba(255,255,255,.14)";
-            ctx.beginPath();
-            ctx.moveTo(W * 0.62, 0); ctx.lineTo(W * 0.78, 0);
-            ctx.lineTo(W * 0.66, headerH); ctx.lineTo(W * 0.50, headerH);
-            ctx.closePath(); ctx.fill();
-          } else if (t.header === "line") {
-            ctx.fillStyle = WECHAT; ctx.fillRect(0, headerH - 8, W / 2, 8);
-            ctx.fillStyle = ALIPAY; ctx.fillRect(W / 2, headerH - 8, W / 2, 8);
-          } else if (t.header === "goldline") {
-            ctx.fillStyle = "rgba(255,217,120,.9)";
-            ctx.fillRect(0, headerH - 6, W, 3);
+        function sparkle(x, y, r, fill) {
+          ctx.beginPath();
+          ctx.moveTo(x, y - r);
+          ctx.quadraticCurveTo(x, y, x + r, y);
+          ctx.quadraticCurveTo(x, y, x, y + r);
+          ctx.quadraticCurveTo(x, y, x - r, y);
+          ctx.quadraticCurveTo(x, y, x, y - r);
+          ctx.fillStyle = fill; ctx.fill();
+        }
+        function star5(x, y, r, fill, rot) {
+          ctx.beginPath();
+          for (var i = 0; i < 10; i++) {
+            var rad = i % 2 === 0 ? r : r * 0.45;
+            var a = (rot || -Math.PI / 2) + i * Math.PI / 5;
+            var px = x + Math.cos(a) * rad, py = y + Math.sin(a) * rad;
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
           }
-
+          ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+        }
+        function heart(x, y, s, fill) {
+          ctx.beginPath();
+          ctx.moveTo(x, y + s * 0.85);
+          ctx.bezierCurveTo(x - s * 1.25, y, x - s * 0.7, y - s * 0.95, x, y - s * 0.3);
+          ctx.bezierCurveTo(x + s * 0.7, y - s * 0.95, x + s * 1.25, y, x, y + s * 0.85);
+          ctx.fillStyle = fill; ctx.fill();
+        }
+        function coin(x, y, r) {
+          circ(x, y, r, "#f7b731");
+          ctx.beginPath(); ctx.arc(x, y, r * 0.78, 0, Math.PI * 2);
+          ctx.strokeStyle = "#d98e04"; ctx.lineWidth = Math.max(2, r * 0.09); ctx.stroke();
+          ctx.fillStyle = "#b57d0a";
+          ctx.font = "800 " + Math.round(r * 1.05) + "px " + FONTS.hei;
           ctx.textAlign = "center"; ctx.textBaseline = "middle";
-          var title = state.title.trim() || "扫码付款";
-          var shop = state.shop.trim();
-          if (shop) {
-            ctx.fillStyle = t.shop;
-            fitFont(shop, "600", vertical ? 46 : 42, W - 160);
-            ctx.fillText(shop, W / 2, headerH / 2 - (vertical ? 58 : 50));
-            ctx.fillStyle = t.title;
-            fitFont(title, "800", Math.round((vertical ? 96 : 88) * state.titleScale / 100), W - 160);
-            ctx.fillText(title, W / 2, headerH / 2 + (vertical ? 42 : 38));
-          } else {
-            ctx.fillStyle = t.title;
-            fitFont(title, "800", Math.round((vertical ? 104 : 92) * state.titleScale / 100), W - 160);
-            ctx.fillText(title, W / 2, headerH / 2 + 4);
+          ctx.fillText("¥", x, y + r * 0.05);
+        }
+        function paw(x, y, s, fill, rot) {
+          ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0);
+          ell(0, s * 0.35, s * 0.62, s * 0.5, 0, fill);
+          circ(-s * 0.72, -s * 0.28, s * 0.3, fill);
+          circ(-s * 0.25, -s * 0.55, s * 0.32, fill);
+          circ(s * 0.25, -s * 0.55, s * 0.32, fill);
+          circ(s * 0.72, -s * 0.28, s * 0.3, fill);
+          ctx.restore();
+        }
+        function cloud(x, y, s, fill) {
+          circ(x - s * 0.55, y + s * 0.12, s * 0.42, fill);
+          circ(x, y - s * 0.18, s * 0.55, fill);
+          circ(x + s * 0.55, y + s * 0.12, s * 0.42, fill);
+          rr(x - s * 0.95, y, s * 1.9, s * 0.5, s * 0.25);
+          ctx.fillStyle = fill; ctx.fill();
+        }
+        function flowerMotif(x, y, s, petal, center) {
+          for (var i = 0; i < 6; i++) {
+            var a = i * Math.PI / 3;
+            ell(x + Math.cos(a) * s * 0.62, y + Math.sin(a) * s * 0.62, s * 0.5, s * 0.34, a, petal);
           }
-
-          // 两个码卡片
-          var pad = vertical ? 64 : 56;
-          var gap = 36;
-          var footerH = vertical ? 104 : 88;
-          var areaY = headerH + (vertical ? 44 : 40);
-          var areaH = H - areaY - footerH;
-          var cardW = vertical ? W - pad * 2 : (W - pad * 2 - gap) / 2;
-          var cardH = vertical ? (areaH - gap) / 2 : areaH;
-          var positions = vertical
-            ? [{ x: pad, y: areaY }, { x: pad, y: areaY + cardH + gap }]
-            : [{ x: pad, y: areaY }, { x: pad + cardW + gap, y: areaY }];
-
-          drawCard(positions[0].x, positions[0].y, cardW, cardH, state.order[0], t);
-          drawCard(positions[1].x, positions[1].y, cardW, cardH, state.order[1], t);
-
-          // 底部小字
-          var footer = state.footer.trim();
-          if (footer) {
-            ctx.fillStyle = t.footer;
-            fitFont(footer, "600", vertical ? 40 : 38, W - 140);
-            ctx.fillText(footer, W / 2, H - footerH / 2 - 6);
-          }
+          circ(x, y, s * 0.42, center);
+        }
+        function leaf(x, y, s, fill, rot) {
+          ctx.save(); ctx.translate(x, y); ctx.rotate(rot || 0);
+          ctx.beginPath();
+          ctx.moveTo(0, -s);
+          ctx.quadraticCurveTo(s * 0.8, -s * 0.2, 0, s);
+          ctx.quadraticCurveTo(-s * 0.8, -s * 0.2, 0, -s);
+          ctx.fillStyle = fill; ctx.fill();
+          ctx.restore();
+        }
+        function blush(x, y, s) {
+          ctx.save(); ctx.globalAlpha = 0.55;
+          ell(x, y, s, s * 0.55, 0, "#ff9eb5");
+          ctx.restore();
+        }
+        function dotEye(x, y, r) {
+          ell(x, y, r * 0.78, r, 0, "#2b2118");
+          circ(x + r * 0.3, y - r * 0.35, r * 0.32, "#ffffff");
+        }
+        function happyEye(x, y, r, color) {
+          ctx.beginPath(); ctx.arc(x, y, r, Math.PI * 1.08, Math.PI * 1.92);
+          ctx.strokeStyle = color || "#2b2118"; ctx.lineWidth = r * 0.42; ctx.lineCap = "round"; ctx.stroke();
         }
 
-        /* 背景花纹：固定种子，每次绘制位置一致，不会闪烁 */
+        /* ---------- 卡通吉祥物（在局部坐标绘制，半径约 80） ---------- */
+        function mascotCat() {
+          // 耳朵
+          [[-1], [1]].forEach(function (d) {
+            var s = d[0];
+            ctx.beginPath();
+            ctx.moveTo(s * 34, -52); ctx.lineTo(s * 74, -96); ctx.lineTo(s * 80, -34);
+            ctx.closePath(); ctx.fillStyle = "#ff9e35"; ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(s * 48, -54); ctx.lineTo(s * 68, -82); ctx.lineTo(s * 70, -44);
+            ctx.closePath(); ctx.fillStyle = "#ffc2d1"; ctx.fill();
+          });
+          circ(0, 0, 74, "#ffb04a");
+          // 额头虎斑
+          [-26, 0, 26].forEach(function (x) {
+            line(x, -70, x * 0.8, -46, "#e8760f", 9);
+          });
+          ell(0, 38, 46, 32, 0, "#fff6ea");
+          dotEye(-30, -8, 9); dotEye(30, -8, 9);
+          ell(0, 20, 9, 6.5, 0, "#ff7d9c");
+          ctx.beginPath(); ctx.arc(-11, 26, 11, 0.15 * Math.PI, 0.85 * Math.PI);
+          ctx.strokeStyle = "#8a4b12"; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.stroke();
+          ctx.beginPath(); ctx.arc(11, 26, 11, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+          blush(-52, 18, 13); blush(52, 18, 13);
+          [-1, 1].forEach(function (s) {
+            line(s * 58, 14, s * 88, 6, "rgba(138,75,18,.55)", 4);
+            line(s * 58, 26, s * 86, 30, "rgba(138,75,18,.55)", 4);
+          });
+          // 抱着金币
+          coin(0, 78, 27);
+          ell(-34, 72, 17, 13, -0.5, "#ffb04a");
+          ell(34, 72, 17, 13, 0.5, "#ffb04a");
+        }
+        function mascotDog() {
+          [[-1], [1]].forEach(function (d) {
+            var s = d[0];
+            ctx.beginPath();
+            ctx.moveTo(s * 30, -56); ctx.lineTo(s * 66, -98); ctx.lineTo(s * 78, -30);
+            ctx.closePath(); ctx.fillStyle = "#b5713d"; ctx.fill();
+            ctx.beginPath();
+            ctx.moveTo(s * 44, -58); ctx.lineTo(s * 62, -84); ctx.lineTo(s * 66, -42);
+            ctx.closePath(); ctx.fillStyle = "#f3d9b8"; ctx.fill();
+          });
+          circ(0, 0, 73, "#e8a558");
+          ell(0, 34, 52, 40, 0, "#fff6ea");
+          ell(-30, -38, 13, 8, -0.2, "#fff6ea");
+          ell(30, -38, 13, 8, 0.2, "#fff6ea");
+          dotEye(-30, -12, 9); dotEye(30, -12, 9);
+          ell(0, 16, 13, 9, 0, "#3a2a1c");
+          ctx.beginPath(); ctx.arc(0, 22, 20, 0.1 * Math.PI, 0.9 * Math.PI);
+          ctx.strokeStyle = "#8a5a2b"; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.stroke();
+          // 舌头
+          rr(-13, 34, 26, 30, 13); ctx.fillStyle = "#ff8fab"; ctx.fill();
+          line(0, 40, 0, 56, "rgba(200,80,110,.6)", 4);
+          blush(-54, 14, 13); blush(54, 14, 13);
+          // 红项圈 + 铃铛
+          ctx.beginPath(); ctx.arc(0, 34, 62, 0.25 * Math.PI, 0.75 * Math.PI);
+          ctx.strokeStyle = "#e23b3b"; ctx.lineWidth = 13; ctx.stroke();
+          circ(0, 94, 13, "#f7b731");
+          circ(0, 98, 4, "#b57d0a");
+        }
+        function mascotRabbit() {
+          [-1, 1].forEach(function (s) {
+            ctx.save(); ctx.translate(s * 34, -78); ctx.rotate(s * 0.16);
+            ell(0, 0, 21, 58, 0, "#ffffff");
+            ell(0, 4, 11, 42, 0, "#ffc2d1");
+            ctx.restore();
+          });
+          circ(0, 8, 68, "#ffffff");
+          dotEye(-26, 0, 9); dotEye(26, 0, 9);
+          ell(0, 20, 8, 6, 0, "#ff7d9c");
+          ctx.beginPath(); ctx.arc(0, 24, 14, 0.15 * Math.PI, 0.85 * Math.PI);
+          ctx.strokeStyle = "#c2527d"; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.stroke();
+          // 门牙
+          rr(-10, 34, 20, 20, 5); ctx.fillStyle = "#ffffff"; ctx.fill();
+          ctx.strokeStyle = "#e8c4d2"; ctx.lineWidth = 3; ctx.stroke();
+          line(0, 36, 0, 52, "#e8c4d2", 3);
+          blush(-48, 22, 14); blush(48, 22, 14);
+          // 蝴蝶结
+          ctx.save(); ctx.translate(46, -44); ctx.rotate(0.3);
+          ell(-17, 0, 18, 12, -0.5, "#ff5c8a");
+          ell(17, 0, 18, 12, 0.5, "#ff5c8a");
+          circ(0, 0, 9, "#e04a7d");
+          ctx.restore();
+          heart(0, 82, 15, "#ff8fab");
+        }
+        function mascotPanda() {
+          circ(-54, -52, 27, "#33302e");
+          circ(54, -52, 27, "#33302e");
+          circ(-54, -52, 13, "#5a5552");
+          circ(54, -52, 13, "#5a5552");
+          circ(0, 0, 72, "#ffffff");
+          ell(-29, -10, 17, 23, -0.35, "#33302e");
+          ell(29, -10, 17, 23, 0.35, "#33302e");
+          circ(-27, -14, 6, "#ffffff");
+          circ(27, -14, 6, "#ffffff");
+          circ(-26, -13, 3, "#33302e");
+          circ(28, -13, 3, "#33302e");
+          ell(0, 18, 10, 7, 0, "#33302e");
+          ctx.beginPath(); ctx.arc(0, 24, 16, 0.15 * Math.PI, 0.85 * Math.PI);
+          ctx.strokeStyle = "#55504d"; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.stroke();
+          blush(-52, 20, 13); blush(52, 20, 13);
+          // 竹子
+          ctx.save(); ctx.translate(72, 34); ctx.rotate(0.35);
+          rr(-6, -52, 12, 104, 6); ctx.fillStyle = "#3fae6a"; ctx.fill();
+          line(-6, -18, 6, -18, "#2c7d4c", 4);
+          line(-6, 16, 6, 16, "#2c7d4c", 4);
+          leaf(-20, -46, 20, "#57c785", -0.9);
+          leaf(20, -38, 20, "#57c785", 0.9);
+          ctx.restore();
+          ell(52, 62, 16, 12, 0.6, "#33302e");
+        }
+        function mascotKoi() {
+          // 尾巴
+          ctx.beginPath();
+          ctx.moveTo(-52, 0); ctx.lineTo(-98, -44); ctx.quadraticCurveTo(-84, 0, -98, 44);
+          ctx.closePath(); ctx.fillStyle = "#f2542d"; ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(-52, 0); ctx.lineTo(-88, -26); ctx.quadraticCurveTo(-78, 0, -88, 26);
+          ctx.closePath(); ctx.fillStyle = "#ff8a5c"; ctx.fill();
+          // 身体
+          ctx.save();
+          ell(0, 0, 78, 44, 0, "#ffffff");
+          ctx.clip();
+          circ(-34, -22, 30, "#f2542d");
+          circ(18, 26, 26, "#f2542d");
+          circ(44, -28, 20, "#ffb03d");
+          ctx.strokeStyle = "rgba(242,84,45,.35)"; ctx.lineWidth = 4;
+          [-40, -12, 16].forEach(function (x) {
+            ctx.beginPath(); ctx.arc(x, 0, 26, -0.7, 0.7); ctx.stroke();
+          });
+          ctx.restore();
+          ell(0, 0, 78, 44, 0);
+          ctx.strokeStyle = "rgba(190,60,30,.35)"; ctx.lineWidth = 3; ctx.stroke();
+          // 胸鳍
+          ell(28, 34, 22, 11, 0.7, "#ff8a5c");
+          ell(28, -34, 22, 11, -0.7, "#ff8a5c");
+          dotEye(52, -10, 8);
+          circ(74, 8, 6, null);
+          ctx.strokeStyle = "#c23c1c"; ctx.lineWidth = 4; ctx.stroke();
+          blush(44, 12, 11);
+          // 泡泡
+          [[86, -34, 9], [98, -58, 6], [70, -56, 5]].forEach(function (b) {
+            circ(b[0], b[1], b[2], "rgba(255,255,255,.35)");
+            ctx.beginPath(); ctx.arc(b[0], b[1], b[2], 0, Math.PI * 2);
+            ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 2.5; ctx.stroke();
+          });
+        }
+        function mascotTea() {
+          // 吸管
+          ctx.save(); ctx.translate(30, -62); ctx.rotate(0.28);
+          rr(-11, -52, 22, 84, 9); ctx.fillStyle = "#ff8fab"; ctx.fill();
+          ctx.save(); rr(-11, -52, 22, 84, 9); ctx.clip();
+          ctx.fillStyle = "rgba(255,255,255,.75)";
+          [-40, -16, 8].forEach(function (y) { ctx.fillRect(-11, y, 22, 9); });
+          ctx.restore();
+          ctx.restore();
+          // 杯盖
+          rr(-58, -46, 116, 22, 11); ctx.fillStyle = "#fff3e2"; ctx.fill();
+          ctx.strokeStyle = "rgba(180,130,80,.4)"; ctx.lineWidth = 3; ctx.stroke();
+          // 杯身
+          ctx.beginPath();
+          ctx.moveTo(-54, -24); ctx.lineTo(54, -24); ctx.lineTo(42, 84);
+          ctx.quadraticCurveTo(40, 96, 28, 96); ctx.lineTo(-28, 96);
+          ctx.quadraticCurveTo(-40, 96, -42, 84); ctx.closePath();
+          ctx.fillStyle = "#f6c177"; ctx.fill();
+          ctx.save(); ctx.clip();
+          ctx.fillStyle = "#eaa15c"; ctx.fillRect(-54, 30, 108, 70);
+          // 珍珠
+          [[-30, 82], [-8, 88], [14, 82], [32, 88], [-19, 68], [4, 70], [25, 66]].forEach(function (p) {
+            circ(p[0], p[1], 10, "#4a2c1a");
+            circ(p[0] - 3, p[1] - 3, 3, "rgba(255,255,255,.5)");
+          });
+          ctx.restore();
+          ctx.beginPath();
+          ctx.moveTo(-54, -24); ctx.lineTo(54, -24); ctx.lineTo(42, 84);
+          ctx.quadraticCurveTo(40, 96, 28, 96); ctx.lineTo(-28, 96);
+          ctx.quadraticCurveTo(-40, 96, -42, 84); ctx.closePath();
+          ctx.strokeStyle = "rgba(150,95,45,.45)"; ctx.lineWidth = 4; ctx.stroke();
+          happyEye(-22, 8, 10, "#6b421c");
+          happyEye(22, 8, 10, "#6b421c");
+          ctx.beginPath(); ctx.arc(0, 14, 12, 0.15 * Math.PI, 0.85 * Math.PI);
+          ctx.strokeStyle = "#6b421c"; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.stroke();
+          blush(-38, 20, 11); blush(38, 20, 11);
+          heart(0, -2, 9, "#ff8fab");
+        }
+        function mascotRainbow() {
+          var bands = ["#ff5c5c", "#ffb03d", "#ffd93d", "#5cc46a", "#4da3ff"];
+          bands.forEach(function (c, i) {
+            ctx.beginPath();
+            ctx.arc(0, 34, 80 - i * 15, Math.PI, 2 * Math.PI);
+            ctx.strokeStyle = c; ctx.lineWidth = 15; ctx.stroke();
+          });
+          // 太阳
+          ctx.save(); ctx.translate(58, -58);
+          for (var i = 0; i < 8; i++) {
+            var a = i * Math.PI / 4;
+            line(Math.cos(a) * 26, Math.sin(a) * 26, Math.cos(a) * 36, Math.sin(a) * 36, "#ffb03d", 6);
+          }
+          circ(0, 0, 24, "#ffd93d");
+          dotEye(-8, -3, 4.5); dotEye(8, -3, 4.5);
+          ctx.beginPath(); ctx.arc(0, 2, 9, 0.15 * Math.PI, 0.85 * Math.PI);
+          ctx.strokeStyle = "#b57d0a"; ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.stroke();
+          ctx.restore();
+          cloud(-66, 40, 34, "#ffffff");
+          cloud(66, 40, 34, "#ffffff");
+          cloud(0, 52, 40, "#ffffff");
+          happyEye(-16, 46, 8, "#4a7396");
+          happyEye(16, 46, 8, "#4a7396");
+          ctx.beginPath(); ctx.arc(0, 50, 10, 0.15 * Math.PI, 0.85 * Math.PI);
+          ctx.strokeStyle = "#4a7396"; ctx.lineWidth = 4.5; ctx.lineCap = "round"; ctx.stroke();
+          blush(-32, 56, 10); blush(32, 56, 10);
+        }
+        function mascotStar(t) {
+          // 月亮
+          circ(-6, 0, 68, "#ffd166");
+          circ(28, -18, 58, t.moonCut || "#232457");
+          happyEye(-34, -8, 11, "#9a7414");
+          ctx.beginPath(); ctx.arc(-30, 14, 13, 0.15 * Math.PI, 0.85 * Math.PI);
+          ctx.strokeStyle = "#9a7414"; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.stroke();
+          blush(-46, 12, 12);
+          // 睡帽
+          ctx.save(); ctx.translate(-38, -58); ctx.rotate(-0.5);
+          ctx.beginPath();
+          ctx.moveTo(-30, 8); ctx.quadraticCurveTo(0, -38, 44, -22);
+          ctx.quadraticCurveTo(18, -6, 30, 8); ctx.closePath();
+          ctx.fillStyle = "#6c7bff"; ctx.fill();
+          rr(-34, 2, 68, 15, 7); ctx.fillStyle = "#ffffff"; ctx.fill();
+          circ(46, -20, 11, "#ffffff");
+          ctx.restore();
+          star5(58, 34, 20, "#ffd166");
+          star5(76, -34, 13, "#ffe9a8");
+          sparkle(44, -66, 13, "#ffffff");
+          sparkle(84, 6, 10, "#c9c4ff");
+        }
+        function mascotFlower() {
+          leaf(-44, 62, 30, "#57b84f", -0.8);
+          leaf(44, 62, 30, "#57b84f", 0.8);
+          for (var i = 0; i < 8; i++) {
+            var a = i * Math.PI / 4;
+            ell(Math.cos(a) * 52, Math.sin(a) * 52, 34, 24, a, i % 2 ? "#ffb3c9" : "#ff8fab");
+          }
+          circ(0, 0, 44, "#ffd93d");
+          dotEye(-16, -6, 7); dotEye(16, -6, 7);
+          ctx.beginPath(); ctx.arc(0, 4, 15, 0.15 * Math.PI, 0.85 * Math.PI);
+          ctx.strokeStyle = "#9a7414"; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.stroke();
+          blush(-30, 10, 11); blush(30, 10, 11);
+          flowerMotif(-78, -56, 17, "#ffffff", "#ffd93d");
+          flowerMotif(80, 52, 14, "#ffd9e8", "#ff8fab");
+        }
+        function mascotFrog() {
+          // 眼睛
+          [-38, 38].forEach(function (x) {
+            circ(x, -52, 25, "#57c84b");
+            circ(x, -54, 18, "#ffffff");
+            circ(x, -52, 9, "#24301c");
+            circ(x + 3, -56, 3.5, "#ffffff");
+          });
+          ell(0, 6, 78, 64, 0, "#6fd65e");
+          ell(0, 36, 50, 34, 0, "#eef9dc");
+          ctx.beginPath(); ctx.arc(0, 2, 40, 0.2 * Math.PI, 0.8 * Math.PI);
+          ctx.strokeStyle = "#2c6e24"; ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.stroke();
+          circ(-12, 8, 3.5, "#2c6e24");
+          circ(12, 8, 3.5, "#2c6e24");
+          blush(-58, 22, 14); blush(58, 22, 14);
+          // 头顶荷叶
+          ctx.save(); ctx.translate(6, -72); ctx.rotate(0.25);
+          ell(0, 0, 34, 13, 0, "#35b558");
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(34, -6); ctx.lineTo(30, 6); ctx.closePath();
+          ctx.fillStyle = "#2c9a49"; ctx.fill();
+          ctx.restore();
+          heart(0, 86, 14, "#ff8fab");
+        }
+        function mascotMoney() {
+          coin(-72, 44, 24);
+          coin(74, 40, 20);
+          // 元宝
+          ctx.beginPath();
+          ctx.moveTo(-72, -6);
+          ctx.quadraticCurveTo(-78, 52, -34, 66);
+          ctx.lineTo(34, 66);
+          ctx.quadraticCurveTo(78, 52, 72, -6);
+          ctx.quadraticCurveTo(38, 18, 0, 18);
+          ctx.quadraticCurveTo(-38, 18, -72, -6);
+          ctx.closePath();
+          ctx.fillStyle = "#f7b731"; ctx.fill();
+          ctx.strokeStyle = "#d98e04"; ctx.lineWidth = 4; ctx.stroke();
+          ell(0, -16, 42, 30, 0, "#ffcf4d");
+          ctx.beginPath(); ctx.ellipse(0, -16, 42, 30, 0, 0, Math.PI * 2);
+          ctx.strokeStyle = "#d98e04"; ctx.lineWidth = 4; ctx.stroke();
+          ell(-14, -26, 16, 8, -0.4, "rgba(255,255,255,.55)");
+          dotEye(-24, 34, 8); dotEye(24, 34, 8);
+          ctx.beginPath(); ctx.arc(0, 40, 14, 0.15 * Math.PI, 0.85 * Math.PI);
+          ctx.strokeStyle = "#9a6408"; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.stroke();
+          blush(-46, 46, 12); blush(46, 46, 12);
+          sparkle(-62, -52, 15, "#ffd978");
+          sparkle(66, -44, 12, "#ffffff");
+          star5(0, -72, 14, "#ffd978");
+        }
+        var MASCOTS = {
+          cat: mascotCat, dog: mascotDog, rabbit: mascotRabbit, panda: mascotPanda,
+          koi: mascotKoi, tea: mascotTea, rainbow: mascotRainbow, star: mascotStar,
+          flower: mascotFlower, frog: mascotFrog, money: mascotMoney
+        };
+        function drawMascot(decor, cx, cy, s, flip, t) {
+          var fn = MASCOTS[decor];
+          if (!fn) return;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.scale((flip ? -1 : 1) * s, s);
+          fn(t);
+          ctx.restore();
+        }
+
+        /* 背景小图案（固定种子，每次绘制位置一致，不会闪烁） */
+        function drawDecorBg(t, W, H) {
+          var decor = t.decor;
+          if (decor === "none") return;
+          var seed = 20261222;
+          function rnd() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
+          ctx.save();
+          ctx.globalAlpha = decor === "coins" ? 0.20 : 0.16;
+          for (var i = 0; i < 30; i++) {
+            var x = rnd() * W, y = rnd() * H, s = 13 + rnd() * 17, rot = rnd() * Math.PI;
+            if (decor === "cat" || decor === "dog") paw(x, y, s, t.accent, rot);
+            else if (decor === "rabbit" || decor === "tea") heart(x, y, s * 0.8, t.accent);
+            else if (decor === "panda" || decor === "frog") leaf(x, y, s, t.accent, rot);
+            else if (decor === "koi") {
+              circ(x, y, s * 0.7, "rgba(255,255,255,.5)");
+              ctx.beginPath(); ctx.arc(x, y, s * 0.7, 0, Math.PI * 2);
+              ctx.strokeStyle = t.accent; ctx.lineWidth = 3; ctx.stroke();
+            }
+            else if (decor === "rainbow") cloud(x, y, s, "#ffffff");
+            else if (decor === "star") {
+              if (i % 2) star5(x, y, s * 0.8, "#ffd166", rot);
+              else sparkle(x, y, s * 0.8, "#ffffff");
+            }
+            else if (decor === "flower") flowerMotif(x, y, s * 0.85, "#ffb3c9", "#ffd93d");
+            else if (decor === "money" || decor === "coins") coin(x, y, s * 0.85);
+          }
+          ctx.restore();
+        }
+
+        /* 背景花纹（用户可选，叠在卡通图案之上） */
         function drawPattern(t, W, H) {
-          var p = state.pattern;
+          var p = R.pattern;
           if (p === "none") return;
           var seed = 20261222;
           function rnd() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
@@ -654,12 +1132,190 @@
           ctx.restore();
         }
 
+        /* ---------- 绘制整张收款图 ---------- */
+        function drawPoster(target, opts) {
+          opts = opts || {};
+          var prevCtx = ctx, prevR = R;
+          R = {
+            template: opts.template || state.template,
+            layout: opts.layout || state.layout,
+            pattern: opts.pattern !== undefined ? opts.pattern : state.pattern,
+            cardStyle: opts.cardStyle || state.cardStyle,
+            fontStyle: opts.fontStyle || state.fontStyle,
+            titleScale: opts.titleScale !== undefined ? opts.titleScale : state.titleScale,
+            shop: opts.shop !== undefined ? opts.shop : state.shop,
+            title: opts.title !== undefined ? opts.title : state.title,
+            slogan: opts.slogan !== undefined ? opts.slogan : state.slogan,
+            footer: opts.footer !== undefined ? opts.footer : state.footer,
+            sample: !!opts.sample
+          };
+          var vertical = R.layout === "vertical";
+          var W = vertical ? 1080 : 1680;
+          var H = vertical ? 1780 : 1180;
+          var scale = opts.scale || 1;
+          target.width = Math.round(W * scale);
+          target.height = Math.round(H * scale);
+          ctx = target.getContext("2d");
+          ctx.setTransform(scale, 0, 0, scale, 0, 0);
+          var t = TEMPLATES[R.template];
+          if (R.template === "star") t.moonCut = "#232457";
+
+          // 背景 + 卡通小图案 + 花纹
+          ctx.fillStyle = paint(t.bg, 0, 0, W * 0.35, H);
+          ctx.fillRect(0, 0, W, H);
+          drawDecorBg(t, W, H);
+          drawPattern(t, W, H);
+
+          // 头部
+          var headerH = vertical ? 244 : 208;
+          if (t.header === "split") {
+            ctx.fillStyle = WECHAT; ctx.fillRect(0, 0, W / 2, headerH);
+            ctx.fillStyle = ALIPAY; ctx.fillRect(W / 2, 0, W / 2, headerH);
+            ctx.fillStyle = "rgba(255,255,255,.16)";
+            ctx.beginPath();
+            ctx.moveTo(W / 2 - 26, 0); ctx.lineTo(W / 2 + 26, 0);
+            ctx.lineTo(W / 2 - 26, headerH); ctx.lineTo(W / 2 - 78, headerH);
+            ctx.closePath(); ctx.fill();
+          } else if (t.header === "band") {
+            ctx.fillStyle = paint(t.headerBg, 0, 0, W, 0);
+            ctx.fillRect(0, 0, W, headerH);
+            ctx.fillStyle = "rgba(255,255,255,.14)";
+            ctx.beginPath();
+            ctx.moveTo(W * 0.62, 0); ctx.lineTo(W * 0.78, 0);
+            ctx.lineTo(W * 0.66, headerH); ctx.lineTo(W * 0.50, headerH);
+            ctx.closePath(); ctx.fill();
+            // 头部底部波浪边
+            ctx.fillStyle = Array.isArray(t.bg) ? t.bg[0] : t.bg;
+            ctx.beginPath();
+            ctx.moveTo(0, headerH);
+            for (var wx = 0; wx <= W; wx += 60) {
+              ctx.quadraticCurveTo(wx + 30, headerH - 22, wx + 60, headerH);
+            }
+            ctx.lineTo(W, headerH + 2); ctx.lineTo(0, headerH + 2);
+            ctx.closePath(); ctx.fill();
+          } else if (t.header === "goldline") {
+            ctx.fillStyle = "rgba(255,217,120,.9)";
+            ctx.fillRect(0, headerH - 6, W, 3);
+          }
+
+          // 卡通吉祥物：左大右小
+          var hasMascot = !!MASCOTS[t.decor];
+          if (hasMascot) {
+            var ms = vertical ? 1.02 : 0.88;
+            drawMascot(t.decor, vertical ? 128 : 150, headerH / 2 + 4, ms, false, t);
+            drawMascot(t.decor, W - (vertical ? 122 : 144), headerH / 2 + 10, ms * 0.74, true, t);
+          }
+
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          var title = R.title.trim() || "扫码付款";
+          var shop = R.shop.trim();
+          var textMax = hasMascot ? W - 470 : W - 160;
+          if (shop) {
+            ctx.fillStyle = t.shop;
+            fitFont(shop, "600", vertical ? 46 : 42, textMax);
+            ctx.fillText(shop, W / 2, headerH / 2 - (vertical ? 58 : 50));
+            ctx.fillStyle = t.title;
+            fitFont(title, "800", Math.round((vertical ? 96 : 88) * R.titleScale / 100), textMax);
+            ctx.fillText(title, W / 2, headerH / 2 + (vertical ? 42 : 38));
+          } else {
+            ctx.fillStyle = t.title;
+            fitFont(title, "800", Math.round((vertical ? 104 : 92) * R.titleScale / 100), textMax);
+            ctx.fillText(title, W / 2, headerH / 2 + 4);
+          }
+
+          // 文案条
+          var sloganH = vertical ? 104 : 92;
+          var slogan = R.slogan.trim();
+          if (slogan) {
+            var sy = headerH + (vertical ? 26 : 20);
+            var sh = vertical ? 78 : 70;
+            fitFont(slogan, "800", vertical ? 46 : 42, W - 300);
+            var tw = ctx.measureText(slogan).width;
+            var pillW = Math.min(W - 120, tw + 170);
+            var pillX = (W - pillW) / 2;
+            ctx.save();
+            ctx.shadowColor = t.shadow; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
+            rr(pillX, sy, pillW, sh, sh / 2);
+            ctx.fillStyle = t.sloganBg; ctx.fill();
+            ctx.restore();
+            rr(pillX, sy, pillW, sh, sh / 2);
+            ctx.strokeStyle = t.accent; ctx.globalAlpha = 0.45; ctx.lineWidth = 3; ctx.stroke();
+            ctx.globalAlpha = 1;
+            sparkle(pillX + 46, sy + sh / 2, 17, t.accent);
+            sparkle(pillX + pillW - 46, sy + sh / 2, 17, t.accent);
+            ctx.fillStyle = t.sloganText;
+            ctx.fillText(slogan, W / 2, sy + sh / 2 + 2);
+          }
+
+          // 两个码卡片
+          var pad = vertical ? 64 : 56;
+          var gap = 36;
+          var footerH = vertical ? 96 : 82;
+          var areaY = headerH + sloganH + (vertical ? 22 : 18);
+          var areaH = H - areaY - footerH;
+          var cardW = vertical ? W - pad * 2 : (W - pad * 2 - gap) / 2;
+          var cardH = vertical ? (areaH - gap) / 2 : areaH;
+          var positions = vertical
+            ? [{ x: pad, y: areaY }, { x: pad, y: areaY + cardH + gap }]
+            : [{ x: pad, y: areaY }, { x: pad + cardW + gap, y: areaY }];
+
+          drawCard(positions[0].x, positions[0].y, cardW, cardH, state.order[0], t);
+          drawCard(positions[1].x, positions[1].y, cardW, cardH, state.order[1], t);
+
+          // 底部小字
+          var footer = R.footer.trim();
+          if (footer) {
+            ctx.fillStyle = t.footer;
+            fitFont(footer, "600", vertical ? 40 : 38, W - 140);
+            ctx.fillText(footer, W / 2, H - footerH / 2 - 4);
+          }
+
+          ctx = prevCtx; R = prevR;
+        }
+
+        function draw() {
+          drawPoster(canvas, {});
+          canvasBox.className = "canvas-box " + (state.layout === "vertical" ? "portrait" : "landscape");
+        }
+
+        /* 示例二维码（只出现在模板缩略图里，让预览更像最终效果） */
+        function drawSampleQR(qx, qy, size, brand, key) {
+          var n = 25, m = size / (n + 2), ox = qx + m, oy = qy + m;
+          var seed = key === "wechat" ? 987654 : 123456;
+          function rnd() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
+          ctx.fillStyle = "#22252a";
+          function finder(fx, fy) {
+            ctx.fillRect(ox + fx * m, oy + fy * m, m * 7, m * 7);
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(ox + (fx + 1) * m, oy + (fy + 1) * m, m * 5, m * 5);
+            ctx.fillStyle = "#22252a";
+            ctx.fillRect(ox + (fx + 2) * m, oy + (fy + 2) * m, m * 3, m * 3);
+          }
+          for (var y = 0; y < n; y++) {
+            for (var x = 0; x < n; x++) {
+              var inFinder = (x < 8 && y < 8) || (x > n - 9 && y < 8) || (x < 8 && y > n - 9);
+              var inCenter = x > 9 && x < 15 && y > 9 && y < 15;
+              if (!inFinder && !inCenter && rnd() > 0.52) {
+                ctx.fillRect(ox + x * m, oy + y * m, m + 0.5, m + 0.5);
+              }
+            }
+          }
+          finder(0, 0); finder(n - 7, 0); finder(0, n - 7);
+          var badge = size * 0.19;
+          rr(qx + (size - badge) / 2, qy + (size - badge) / 2, badge, badge, badge * 0.24);
+          ctx.fillStyle = brand; ctx.fill();
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "800 " + Math.round(badge * 0.62) + "px " + FONTS.hei;
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText("¥", qx + size / 2, qy + size / 2 + 2);
+        }
+
         function drawCard(x, y, w, h, key, t) {
           var isWechat = key === "wechat";
           var brand = isWechat ? WECHAT : ALIPAY;
           var slot = state.slots[key];
 
-          var style = state.cardStyle;
+          var style = R.cardStyle;
           var labelColor = style === "brand" ? "#ffffff" : t.label;
           var subColor = style === "brand" ? "rgba(255,255,255,.82)" : t.sub;
           if (style === "outline") {
@@ -673,7 +1329,6 @@
             ctx.fillStyle = style === "brand" ? brand : t.card; ctx.fill();
             ctx.restore();
             rr(x, y, w, h, 38); ctx.strokeStyle = t.cardLine; ctx.lineWidth = 2; ctx.stroke();
-            // 顶部色条
             ctx.save(); rr(x, y, w, h, 38); ctx.clip();
             ctx.fillStyle = style === "brand" ? "rgba(0,0,0,.16)" : brand;
             ctx.fillRect(x, y, w, 14);
@@ -693,7 +1348,8 @@
           ctx.beginPath(); ctx.arc(gx + 32, labelY, 32, 0, Math.PI * 2);
           ctx.fillStyle = style === "brand" ? "#ffffff" : brand; ctx.fill();
           ctx.fillStyle = style === "brand" ? brand : "#ffffff"; ctx.font = font("800", 38);
-          ctx.textAlign = "center"; ctx.fillText("¥", gx + 32, labelY + 2);
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText("¥", gx + 32, labelY + 2);
           ctx.textAlign = "left";
           ctx.fillStyle = labelColor; ctx.font = font("800", 54);
           ctx.fillText(label, gx + 82, labelY + 2);
@@ -721,6 +1377,12 @@
             ctx.restore();
             rr(qx, qy, qrSize, qrSize, 20);
             ctx.strokeStyle = "rgba(23,32,43,.10)"; ctx.lineWidth = 2; ctx.stroke();
+          } else if (R.sample) {
+            ctx.save(); rr(qx, qy, qrSize, qrSize, 20); ctx.clip();
+            drawSampleQR(qx, qy, qrSize, brand, key);
+            ctx.restore();
+            rr(qx, qy, qrSize, qrSize, 20);
+            ctx.strokeStyle = "rgba(23,32,43,.10)"; ctx.lineWidth = 2; ctx.stroke();
           } else {
             // 待上传占位：四角括号 + 提示
             ctx.strokeStyle = brand; ctx.lineWidth = 9; ctx.lineCap = "round";
@@ -743,6 +1405,129 @@
           }
         }
 
+        /* ---------- 模板画廊 ---------- */
+        var templateGrid = document.getElementById("template-grid");
+        var tplButtons = {};
+        TEMPLATE_ORDER.forEach(function (id) {
+          var t = TEMPLATES[id];
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "tpl";
+          btn.setAttribute("data-template", id);
+          btn.setAttribute("aria-pressed", id === state.template ? "true" : "false");
+          btn.setAttribute("aria-label", "模板" + t.name + "，点击看最终大图效果");
+          var thumb = document.createElement("canvas");
+          thumb.setAttribute("aria-hidden", "true");
+          var name = document.createElement("span");
+          name.className = "tpl-name"; name.textContent = t.name;
+          var slogan = document.createElement("span");
+          slogan.className = "tpl-slogan"; slogan.textContent = t.slogan;
+          var check = document.createElement("span");
+          check.className = "tpl-check"; check.textContent = "✓";
+          check.setAttribute("aria-hidden", "true");
+          btn.appendChild(thumb);
+          btn.appendChild(name);
+          btn.appendChild(slogan);
+          btn.appendChild(check);
+          btn.addEventListener("click", function () {
+            applyTemplate(id);
+            openModal();
+          });
+          templateGrid.appendChild(btn);
+          tplButtons[id] = { btn: btn, thumb: thumb };
+        });
+
+        function renderThumbs() {
+          TEMPLATE_ORDER.forEach(function (id) {
+            var t = TEMPLATES[id];
+            drawPoster(tplButtons[id].thumb, {
+              template: id, slogan: t.slogan, shop: "", title: "扫码付款",
+              footer: "微信 · 支付宝 均可付款", sample: true,
+              cardStyle: "white", fontStyle: t.font, pattern: "none",
+              titleScale: 100, scale: 0.25
+            });
+          });
+        }
+
+        function setPressed(id, attr, value) {
+          document.getElementById(id).querySelectorAll("button").forEach(function (b) {
+            b.setAttribute("aria-pressed", b.getAttribute("data-" + attr) === value ? "true" : "false");
+          });
+        }
+
+        var sloganInput = document.getElementById("slogan-text");
+        function applyTemplate(id) {
+          var changed = id !== state.template;
+          state.template = id;
+          var t = TEMPLATES[id];
+          if (changed) {
+            state.slogan = t.slogan;
+            sloganInput.value = t.slogan;
+            state.fontStyle = t.font;
+            setPressed("font-seg", "font", state.fontStyle);
+          }
+          setPressed("template-grid", "template", id);
+          draw();
+        }
+
+        /* ---------- 最终效果大图预览 ---------- */
+        var modal = document.getElementById("preview-modal");
+        var modalImg = document.getElementById("modal-img");
+        var modalName = document.getElementById("modal-name");
+        var modalSlogan = document.getElementById("modal-slogan");
+        var modalNote = document.getElementById("modal-note");
+        var lastFocus = null;
+
+        function refreshModal() {
+          draw();
+          var t = TEMPLATES[state.template];
+          modalName.textContent = t.name;
+          modalSlogan.textContent = state.slogan.trim() || t.slogan;
+          modalImg.src = canvas.toDataURL("image/png");
+          var both = state.slots.wechat.img && state.slots.alipay.img;
+          var one = state.slots.wechat.img || state.slots.alipay.img;
+          modalNote.textContent = both
+            ? "这就是下载下来的最终效果，左右切换可以换模板对比。"
+            : (one
+              ? "还差一个码没上传，补齐后就是最终效果。左右切换可以换模板对比。"
+              : "还没上传收款码，上传你的两个码后这里就是最终效果。左右切换可以换模板对比。");
+        }
+        function openModal() {
+          lastFocus = document.activeElement;
+          refreshModal();
+          modal.classList.add("open");
+          document.body.classList.add("modal-open");
+          document.getElementById("modal-use").focus();
+        }
+        function closeModal() {
+          modal.classList.remove("open");
+          document.body.classList.remove("modal-open");
+          if (lastFocus && lastFocus.focus) lastFocus.focus();
+        }
+        function stepTemplate(dir) {
+          var i = TEMPLATE_ORDER.indexOf(state.template);
+          var next = TEMPLATE_ORDER[(i + dir + TEMPLATE_ORDER.length) % TEMPLATE_ORDER.length];
+          applyTemplate(next);
+          refreshModal();
+        }
+        document.getElementById("modal-close").addEventListener("click", closeModal);
+        document.getElementById("modal-use").addEventListener("click", function () {
+          closeModal();
+          setStatus("已选用「" + TEMPLATES[state.template].name + "」模板，检查预览没问题就可以下载。", "ok");
+          document.getElementById("h-preview").scrollIntoView({ behavior: "smooth", block: "start" });
+        });
+        document.getElementById("modal-prev").addEventListener("click", function () { stepTemplate(-1); });
+        document.getElementById("modal-next").addEventListener("click", function () { stepTemplate(1); });
+        modal.addEventListener("click", function (e) { if (e.target === modal) closeModal(); });
+        document.addEventListener("keydown", function (e) {
+          if (!modal.classList.contains("open")) return;
+          if (e.key === "Escape") closeModal();
+          else if (e.key === "ArrowLeft") stepTemplate(-1);
+          else if (e.key === "ArrowRight") stepTemplate(1);
+        });
+        document.getElementById("canvas-btn").addEventListener("click", openModal);
+        document.getElementById("btn-zoom").addEventListener("click", openModal);
+
         /* ---------- 上传处理 ---------- */
         function loadFile(key, file) {
           if (!file) return;
@@ -756,11 +1541,12 @@
             slot.img = img;
             refreshSlotUI(key);
             draw();
+            renderThumbs();
             var other = key === "wechat" ? "alipay" : "wechat";
             if (!state.slots[other].img) {
               setStatus((key === "wechat" ? "微信码" : "支付宝码") + "已放好，再上传另一个就能合成。", "ok");
             } else {
-              setStatus("两个码都齐了，检查预览没问题就可以下载。", "ok");
+              setStatus("两个码都齐了，点任意模板看最终大图，没问题就可以下载。", "ok");
             }
           };
           img.onerror = function () { setStatus("这张图读不出来，换一张截图试试。", "warn"); };
@@ -803,7 +1589,7 @@
             slot.zoom = 100; slot.ox = 0; slot.oy = 0;
             var thumb = document.getElementById("thumb-" + key);
             thumb.innerHTML = '<svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="5" y="5" width="15" height="15" rx="3" stroke="currentColor" stroke-width="3.5"/><rect x="28" y="5" width="15" height="15" rx="3" stroke="currentColor" stroke-width="3.5"/><rect x="5" y="28" width="15" height="15" rx="3" stroke="currentColor" stroke-width="3.5"/><path d="M28 28h7v7h-7zM38 38h5v5h-5zM28 40h4v3h-4zM40 28h3v4h-3z" fill="currentColor"/></svg>';
-            refreshSlotUI(key); syncSliders(); draw();
+            refreshSlotUI(key); syncSliders(); draw(); renderThumbs();
             setStatus("已移除" + (key === "wechat" ? "微信码" : "支付宝码") + "。", "");
           });
           ["dragenter", "dragover"].forEach(function (ev) {
@@ -836,6 +1622,22 @@
         document.getElementById("shop-name").addEventListener("input", function (e) { state.shop = e.target.value; draw(); });
         document.getElementById("main-title").addEventListener("input", function (e) { state.title = e.target.value; draw(); });
         document.getElementById("footer-text").addEventListener("input", function (e) { state.footer = e.target.value; draw(); });
+        sloganInput.addEventListener("input", function (e) { state.slogan = e.target.value; draw(); });
+
+        var chipsBox = document.getElementById("slogan-chips");
+        SLOGANS.forEach(function (s) {
+          var chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "chip";
+          chip.textContent = s;
+          chip.addEventListener("click", function () {
+            state.slogan = s;
+            sloganInput.value = s;
+            draw();
+            setStatus("文案已换成「" + s + "」。", "ok");
+          });
+          chipsBox.appendChild(chip);
+        });
 
         function segWire(id, attr, apply) {
           var seg = document.getElementById(id);
@@ -846,8 +1648,7 @@
             apply(btn.getAttribute("data-" + attr));
           });
         }
-        segWire("layout-seg", "layout", function (v) { state.layout = v; draw(); });
-        segWire("template-grid", "template", function (v) { state.template = v; draw(); });
+        segWire("layout-seg", "layout", function (v) { state.layout = v; draw(); renderThumbs(); });
         segWire("adjust-seg", "adjust", function (v) { state.adjustTarget = v; syncSliders(); });
         segWire("pattern-seg", "pattern", function (v) { state.pattern = v; draw(); });
         segWire("card-seg", "card", function (v) { state.cardStyle = v; draw(); });
@@ -860,23 +1661,14 @@
           draw();
         });
 
-        function setPressed(id, attr, value) {
-          document.getElementById(id).querySelectorAll("button").forEach(function (b) {
-            b.setAttribute("aria-pressed", b.getAttribute("data-" + attr) === value ? "true" : "false");
-          });
-        }
         document.getElementById("btn-random").addEventListener("click", function () {
           function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
-          state.template = pick(Object.keys(TEMPLATES));
-          state.pattern = pick(["none", "dots", "rings", "stripes", "confetti"]);
-          state.cardStyle = pick(["white", "white", "brand", "outline"]);
-          state.fontStyle = pick(["hei", "round", "song", "kai"]);
-          setPressed("template-grid", "template", state.template);
+          var id = pick(TEMPLATE_ORDER);
+          if (id === state.template) id = pick(TEMPLATE_ORDER);
+          state.pattern = pick(["none", "none", "dots", "rings", "confetti"]);
           setPressed("pattern-seg", "pattern", state.pattern);
-          setPressed("card-seg", "card", state.cardStyle);
-          setPressed("font-seg", "font", state.fontStyle);
-          draw();
-          setStatus("换了一套新搭配，不喜欢就再点一次。", "ok");
+          applyTemplate(id);
+          setStatus("随机换成了「" + TEMPLATES[id].name + "」，点它可以看最终大图。", "ok");
         });
 
         /* ---------- 微调滑杆 ---------- */
@@ -906,7 +1698,7 @@
         document.getElementById("btn-swap").addEventListener("click", function () {
           // 只换两个卡片的先后位置，标签始终跟着各自的码走，不会标错
           state.order.reverse();
-          draw();
+          draw(); renderThumbs();
           setStatus(state.order[0] === "alipay"
             ? "已换成支付宝在前、微信在后。"
             : "已换成微信在前、支付宝在后。", "ok");
@@ -916,6 +1708,7 @@
         function ready() {
           if (!state.slots.wechat.img && !state.slots.alipay.img) {
             setStatus("先上传至少一个收款码，再下载。", "warn");
+            if (modal.classList.contains("open")) closeModal();
             document.getElementById("slot-wechat").scrollIntoView({ behavior: "smooth", block: "center" });
             return false;
           }
@@ -923,7 +1716,7 @@
         }
         function fileName() {
           var shop = state.shop.trim().replace(/[\\/:*?"<>|]/g, "");
-          return "双码合一" + (shop ? "-" + shop : "") + ".png";
+          return "双码合一" + (shop ? "-" + shop : "") + "-" + TEMPLATES[state.template].name + ".png";
         }
         document.querySelectorAll("[data-download]").forEach(function (btn) {
           btn.addEventListener("click", function () {
@@ -963,6 +1756,7 @@
 
         syncSliders();
         draw();
+        renderThumbs();
       })();
     </script>
   </body>
