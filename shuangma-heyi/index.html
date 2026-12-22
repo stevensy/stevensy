@@ -1,0 +1,969 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>双码合一工具</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #eef1f5;
+        --surface: #ffffff;
+        --surface-2: #f5f7fa;
+        --ink: #17202b;
+        --ink-2: #5b6a7a;
+        --line: #dde4ec;
+        --wechat: #07c160;
+        --wechat-dark: #06a050;
+        --alipay: #1677ff;
+        --alipay-dark: #0f63d8;
+        --danger: #d92d20;
+        --shadow: 0 10px 30px rgba(23, 32, 43, .10);
+        --radius: 18px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0e1218;
+          --surface: #171e28;
+          --surface-2: #1e2733;
+          --ink: #edf2f8;
+          --ink-2: #9db0c3;
+          --line: #2a3646;
+          --shadow: 0 10px 30px rgba(0, 0, 0, .45);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+        padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+      }
+      button, input { font: inherit; color: inherit; }
+      button { cursor: pointer; }
+      :focus-visible { outline: 3px solid rgba(22, 119, 255, .55); outline-offset: 2px; }
+
+      .wrap { max-width: 1180px; margin: 0 auto; padding: 18px 16px 40px; }
+
+      .intro { display: flex; align-items: center; gap: 14px; margin: 2px 2px 16px; }
+      .intro .mark {
+        flex: none; width: 52px; height: 52px; border-radius: 15px; overflow: hidden;
+        position: relative; box-shadow: var(--shadow);
+      }
+      .intro .mark span { position: absolute; top: 0; bottom: 0; width: 50%; }
+      .intro .mark span:first-child { left: 0; background: var(--wechat); }
+      .intro .mark span:nth-child(2) { right: 0; background: var(--alipay); }
+      .intro .mark b {
+        position: absolute; inset: 0; display: grid; place-items: center;
+        color: #fff; font-size: 27px; line-height: 1;
+      }
+      .intro h1 { font-size: 21px; margin: 0 0 3px; letter-spacing: .01em; }
+      .intro p { margin: 0; color: var(--ink-2); font-size: 14px; line-height: 1.45; }
+
+      .layout {
+        display: grid; gap: 16px;
+        grid-template-areas: "upload" "preview" "settings";
+      }
+      @media (min-width: 920px) {
+        .layout {
+          grid-template-columns: 424px 1fr;
+          grid-template-areas: "upload preview" "settings preview";
+          align-items: start;
+        }
+        .preview-card { position: sticky; top: 16px; }
+      }
+      .card {
+        background: var(--surface); border: 1px solid var(--line);
+        border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px;
+      }
+      .upload-card { grid-area: upload; }
+      .settings-card { grid-area: settings; }
+      .preview-card { grid-area: preview; }
+      .card h2 { font-size: 16px; margin: 0 0 4px; display: flex; align-items: center; gap: 9px; }
+      .step {
+        flex: none; width: 24px; height: 24px; border-radius: 50%;
+        background: var(--ink); color: var(--surface);
+        display: grid; place-items: center; font-size: 13px; font-weight: 700;
+      }
+      .card .hint { color: var(--ink-2); font-size: 13px; line-height: 1.55; margin: 0 0 14px 33px; }
+
+      /* 上传区 */
+      .slots { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .slot {
+        border: 2px dashed var(--line); border-radius: 16px; padding: 14px 10px 12px;
+        text-align: center; background: var(--surface-2); position: relative;
+        transition: border-color .15s, background .15s;
+      }
+      .slot.wechat { --brand: var(--wechat); --brand-dark: var(--wechat-dark); }
+      .slot.alipay { --brand: var(--alipay); --brand-dark: var(--alipay-dark); }
+      .slot.dragging { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 10%, var(--surface)); }
+      .slot.filled { border-style: solid; border-color: color-mix(in srgb, var(--brand) 55%, var(--line)); }
+      .slot .thumb {
+        width: 92px; height: 92px; margin: 0 auto 10px; border-radius: 12px;
+        background: #fff; border: 1px solid var(--line); overflow: hidden;
+        display: grid; place-items: center; color: var(--brand);
+      }
+      .slot .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .slot .thumb svg { width: 44px; height: 44px; }
+      .slot .name { font-weight: 700; font-size: 15px; margin-bottom: 2px; }
+      .slot .sub { color: var(--ink-2); font-size: 12px; margin-bottom: 11px; min-height: 16px; }
+      .slot .pick {
+        display: inline-flex; align-items: center; justify-content: center;
+        min-height: 40px; padding: 0 18px; border-radius: 999px; border: 0;
+        background: var(--brand); color: #fff; font-weight: 700; font-size: 14px; width: 100%;
+      }
+      .slot .pick:active { background: var(--brand-dark); }
+      .slot .remove {
+        position: absolute; top: 6px; right: 6px; width: 36px; height: 36px;
+        border-radius: 50%; border: 1px solid var(--line); background: var(--surface);
+        color: var(--ink-2); font-size: 16px; line-height: 1; display: none;
+      }
+      .slot.filled .remove { display: block; }
+      .paste-hint { color: var(--ink-2); font-size: 12.5px; text-align: center; margin: 12px 0 0; }
+
+      /* 预览 */
+      .canvas-box { display: grid; place-items: center; background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+      canvas#poster { max-width: 100%; height: auto; border-radius: 8px; box-shadow: 0 14px 36px rgba(0,0,0,.22); background: #fff; }
+      .canvas-box.landscape canvas#poster { width: 100%; }
+      .canvas-box.portrait canvas#poster { width: min(100%, 430px); }
+      .actions { display: flex; gap: 10px; margin-top: 14px; }
+      .btn-download {
+        flex: 1; min-height: 52px; border: 0; border-radius: 14px; color: #fff;
+        font-size: 17px; font-weight: 800; letter-spacing: .02em;
+        background: linear-gradient(90deg, var(--wechat) 0%, #0aa873 48%, var(--alipay) 100%);
+        box-shadow: 0 8px 20px rgba(10, 140, 130, .35);
+      }
+      .btn-download:active { filter: brightness(.94); }
+      .btn-copy {
+        min-height: 52px; padding: 0 18px; border-radius: 14px; font-weight: 700;
+        border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
+      }
+      .status { min-height: 22px; margin: 10px 2px 0; font-size: 13.5px; line-height: 1.5; color: var(--ink-2); text-align: center; }
+      .status.ok { color: var(--wechat-dark); }
+      .status.warn { color: var(--danger); }
+      @media (prefers-color-scheme: dark) { .status.ok { color: #3ddc84; } }
+
+      /* 设置 */
+      .field { margin-bottom: 14px; }
+      .field label { display: block; font-size: 13.5px; font-weight: 700; margin-bottom: 7px; }
+      .field label small { color: var(--ink-2); font-weight: 400; }
+      .field input[type="text"] {
+        width: 100%; min-height: 44px; padding: 9px 13px; border-radius: 11px;
+        border: 1.5px solid var(--line); background: var(--surface-2); font-size: 15px;
+      }
+      .field input[type="text"]:focus { border-color: var(--alipay); outline: none; }
+      .two-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      @media (max-width: 480px) { .two-fields { grid-template-columns: 1fr; } }
+
+      .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 4px; }
+      .seg button {
+        min-height: 42px; border: 0; border-radius: 9px; background: transparent;
+        font-weight: 700; font-size: 14.5px; color: var(--ink-2);
+      }
+      .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+      .seg button .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+
+      .templates { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+      .btn-random {
+        width: 100%; min-height: 46px; border-radius: 12px; font-weight: 800; font-size: 15px;
+        border: 1.5px dashed color-mix(in srgb, var(--alipay) 55%, var(--line));
+        background: color-mix(in srgb, var(--alipay) 7%, var(--surface)); color: var(--ink);
+      }
+      .btn-random:active { filter: brightness(.96); }
+      .tpl { border: 2px solid var(--line); border-radius: 13px; background: var(--surface); padding: 7px 7px 8px; text-align: center; }
+      .tpl[aria-pressed="true"] { border-color: var(--alipay); }
+      .tpl .swatch { height: 52px; border-radius: 8px; margin-bottom: 6px; position: relative; overflow: hidden; border: 1px solid rgba(0,0,0,.08); }
+      .tpl .swatch::after {
+        content: ""; position: absolute; left: 50%; top: 58%; transform: translate(-50%,-50%);
+        width: 22px; height: 22px; border-radius: 4px; background: #fff;
+        box-shadow: -16px 0 0 #fff, 16px 0 0 #fff;
+      }
+      .tpl .sw-classic { background: linear-gradient(90deg, var(--wechat) 50%, var(--alipay) 50%) top / 100% 34% no-repeat, #eef2f5; }
+      .tpl .sw-minimal { background: #ffffff; }
+      .tpl .sw-dark { background: #161b23; }
+      .tpl .sw-festive { background: linear-gradient(180deg, #c81e1e, #8f1414); }
+      .tpl .sw-festive::after { background: #fff7e0; box-shadow: -16px 0 0 #fff7e0, 16px 0 0 #fff7e0; }
+      .tpl span { font-size: 13px; font-weight: 700; }
+
+      .adjust { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 16px; }
+      .adjust h3 { font-size: 14.5px; margin: 0 0 4px; }
+      .adjust .hint { margin-left: 0; }
+      .slider-row { display: grid; grid-template-columns: 64px 1fr 46px; align-items: center; gap: 10px; margin: 4px 0; }
+      .slider-row label { font-size: 13.5px; font-weight: 600; }
+      .slider-row output { font-size: 13px; color: var(--ink-2); text-align: right; font-variant-numeric: tabular-nums; }
+      input[type="range"] { width: 100%; height: 36px; accent-color: var(--alipay); margin: 0; }
+      .btn-reset {
+        min-height: 40px; padding: 0 16px; border-radius: 10px; margin-top: 8px;
+        border: 1.5px solid var(--line); background: var(--surface); font-weight: 700; font-size: 14px;
+      }
+      .swap-row { display: flex; gap: 10px; margin-top: 14px; }
+      .swap-row button { flex: 1; }
+
+      .tips { margin: 16px 4px 0; color: var(--ink-2); font-size: 13px; line-height: 1.7; }
+      .tips b { color: var(--ink); }
+
+      /* 手机底部固定下载栏 */
+      .mobile-bar { display: none; }
+      @media (max-width: 919px) {
+        .wrap { padding-bottom: 118px; }
+        .preview-card .actions { display: none; }
+        .mobile-bar {
+          display: flex; gap: 10px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
+          padding: 10px 14px calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+          background: color-mix(in srgb, var(--surface) 92%, transparent);
+          backdrop-filter: blur(12px); border-top: 1px solid var(--line);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div class="intro">
+        <div class="mark" aria-hidden="true"><span></span><span></span><b>¥</b></div>
+        <div>
+          <h1>微信 + 支付宝，合成一张收款图</h1>
+          <p>上传两个收款码，15 种模板、花纹、字体随便搭，一键导出高清图，贴柜台、发朋友圈都行。图片只在你的手机里处理，不上传。</p>
+        </div>
+      </div>
+
+      <div class="layout">
+        <!-- 第一步：上传 -->
+        <section class="card upload-card" aria-labelledby="h-upload">
+          <h2 id="h-upload"><span class="step">1</span>上传两个收款码</h2>
+          <p class="hint">在微信 / 支付宝里打开你的收款码，截图保存，再从这里选进来。也可以把截图拖进来。</p>
+          <div class="slots">
+            <div class="slot wechat" id="slot-wechat">
+              <button class="remove" type="button" data-remove="wechat" aria-label="移除微信收款码">✕</button>
+              <div class="thumb" id="thumb-wechat">
+                <svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="5" y="5" width="15" height="15" rx="3" stroke="currentColor" stroke-width="3.5"/><rect x="28" y="5" width="15" height="15" rx="3" stroke="currentColor" stroke-width="3.5"/><rect x="5" y="28" width="15" height="15" rx="3" stroke="currentColor" stroke-width="3.5"/><path d="M28 28h7v7h-7zM38 38h5v5h-5zM28 40h4v3h-4zM40 28h3v4h-3z" fill="currentColor"/></svg>
+              </div>
+              <div class="name">微信收款码</div>
+              <div class="sub" id="sub-wechat">还没上传</div>
+              <button class="pick" type="button" data-pick="wechat">选择图片</button>
+            </div>
+            <div class="slot alipay" id="slot-alipay">
+              <button class="remove" type="button" data-remove="alipay" aria-label="移除支付宝收款码">✕</button>
+              <div class="thumb" id="thumb-alipay">
+                <svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="5" y="5" width="15" height="15" rx="3" stroke="currentColor" stroke-width="3.5"/><rect x="28" y="5" width="15" height="15" rx="3" stroke="currentColor" stroke-width="3.5"/><rect x="5" y="28" width="15" height="15" rx="3" stroke="currentColor" stroke-width="3.5"/><path d="M28 28h7v7h-7zM38 38h5v5h-5zM28 40h4v3h-4zM40 28h3v4h-3z" fill="currentColor"/></svg>
+              </div>
+              <div class="name">支付宝收款码</div>
+              <div class="sub" id="sub-alipay">还没上传</div>
+              <button class="pick" type="button" data-pick="alipay">选择图片</button>
+            </div>
+          </div>
+          <p class="paste-hint">电脑上也可以直接按 Ctrl+V 粘贴截图</p>
+          <input type="file" id="file-wechat" accept="image/*" hidden />
+          <input type="file" id="file-alipay" accept="image/*" hidden />
+        </section>
+
+        <!-- 预览 -->
+        <section class="card preview-card" aria-labelledby="h-preview">
+          <h2 id="h-preview"><span class="step">2</span>预览效果</h2>
+          <p class="hint">顾客扫哪个码，就用哪个 App 付款，两个码各扫各的。</p>
+          <div class="canvas-box portrait" id="canvas-box">
+            <canvas id="poster" width="1080" height="1640" aria-label="合成后的收款图预览"></canvas>
+          </div>
+          <div class="actions">
+            <button class="btn-download" type="button" data-download>下载合成图</button>
+            <button class="btn-copy" type="button" data-copy>复制图片</button>
+          </div>
+          <p class="status" id="status" role="status" aria-live="polite"></p>
+        </section>
+
+        <!-- 设置 -->
+        <section class="card settings-card" aria-labelledby="h-settings">
+          <h2 id="h-settings"><span class="step">3</span>调整版式</h2>
+          <p class="hint">改完立刻在预览里生效。</p>
+
+          <div class="two-fields">
+            <div class="field">
+              <label for="shop-name">店名 <small>（可不填）</small></label>
+              <input type="text" id="shop-name" maxlength="16" placeholder="如：老王小吃店" autocomplete="off" />
+            </div>
+            <div class="field">
+              <label for="main-title">主标题</label>
+              <input type="text" id="main-title" maxlength="10" value="扫码付款" autocomplete="off" />
+            </div>
+          </div>
+          <div class="field">
+            <label for="footer-text">底部小字</label>
+            <input type="text" id="footer-text" maxlength="24" value="微信 · 支付宝 均可付款" autocomplete="off" />
+          </div>
+
+          <div class="field">
+            <label>排版方向</label>
+            <div class="seg" id="layout-seg" role="group" aria-label="排版方向">
+              <button type="button" data-layout="vertical" aria-pressed="true">上下版 · 适合贴墙</button>
+              <button type="button" data-layout="horizontal" aria-pressed="false">左右版 · 适合柜台</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>模板样式 <small>（15 种，点一下换一套）</small></label>
+            <div class="templates" id="template-grid" role="group" aria-label="模板样式">
+              <button class="tpl" type="button" data-template="classic" aria-pressed="true"><div class="swatch sw-classic"></div><span>经典双色</span></button>
+              <button class="tpl" type="button" data-template="minimal" aria-pressed="false"><div class="swatch sw-minimal"></div><span>简洁白</span></button>
+              <button class="tpl" type="button" data-template="candy" aria-pressed="false"><div class="swatch" style="background:linear-gradient(90deg,#ff5c8a,#ffb03d,#07c160,#1677ff) top/100% 34% no-repeat,#fff2f7"></div><span>糖果彩虹</span></button>
+              <button class="tpl" type="button" data-template="mint" aria-pressed="false"><div class="swatch" style="background:linear-gradient(90deg,#07c160,#0aa873) top/100% 34% no-repeat,#dff8ec"></div><span>薄荷绿</span></button>
+              <button class="tpl" type="button" data-template="sakura" aria-pressed="false"><div class="swatch" style="background:linear-gradient(90deg,#ff7eb6,#ff5c8a) top/100% 34% no-repeat,#ffe6f0"></div><span>樱花粉</span></button>
+              <button class="tpl" type="button" data-template="sky" aria-pressed="false"><div class="swatch" style="background:linear-gradient(90deg,#1677ff,#4096ff) top/100% 34% no-repeat,#e2f0ff"></div><span>天空蓝</span></button>
+              <button class="tpl" type="button" data-template="sunset" aria-pressed="false"><div class="swatch" style="background:linear-gradient(160deg,#ff9a56,#ff5c7a)"></div><span>晚霞橙</span></button>
+              <button class="tpl" type="button" data-template="grape" aria-pressed="false"><div class="swatch" style="background:linear-gradient(90deg,#7c4dff,#b04dff) top/100% 34% no-repeat,#eee4ff"></div><span>葡萄紫</span></button>
+              <button class="tpl" type="button" data-template="lemon" aria-pressed="false"><div class="swatch" style="background:linear-gradient(90deg,#f5b301,#ffcf3f) top/100% 34% no-repeat,#fff7cf"></div><span>柠檬黄</span></button>
+              <button class="tpl" type="button" data-template="forest" aria-pressed="false"><div class="swatch" style="background:linear-gradient(90deg,#2e7d32,#558b2f) top/100% 34% no-repeat,#e4f2da"></div><span>森系绿</span></button>
+              <button class="tpl" type="button" data-template="ocean" aria-pressed="false"><div class="swatch" style="background:linear-gradient(160deg,#063b4d,#0a7e8c)"></div><span>深海青</span></button>
+              <button class="tpl" type="button" data-template="neon" aria-pressed="false"><div class="swatch" style="background:linear-gradient(160deg,#0d0221,#2a0a4a)"></div><span>霓虹夜</span></button>
+              <button class="tpl" type="button" data-template="gold" aria-pressed="false"><div class="swatch" style="background:linear-gradient(160deg,#191919,#3a2c17)"></div><span>黑金</span></button>
+              <button class="tpl" type="button" data-template="festive" aria-pressed="false"><div class="swatch sw-festive"></div><span>喜庆红</span></button>
+              <button class="tpl" type="button" data-template="dark" aria-pressed="false"><div class="swatch sw-dark"></div><span>深夜黑</span></button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label>背景花纹</label>
+            <div class="seg" id="pattern-seg" role="group" aria-label="背景花纹">
+              <button type="button" data-pattern="none" aria-pressed="true">无</button>
+              <button type="button" data-pattern="dots" aria-pressed="false">波点</button>
+              <button type="button" data-pattern="rings" aria-pressed="false">泡泡</button>
+              <button type="button" data-pattern="stripes" aria-pressed="false">斜纹</button>
+              <button type="button" data-pattern="confetti" aria-pressed="false">彩屑</button>
+            </div>
+          </div>
+
+          <div class="two-fields">
+            <div class="field">
+              <label>卡片样式</label>
+              <div class="seg" id="card-seg" role="group" aria-label="卡片样式">
+                <button type="button" data-card="white" aria-pressed="true">白卡</button>
+                <button type="button" data-card="brand" aria-pressed="false">品牌色</button>
+                <button type="button" data-card="outline" aria-pressed="false">描边</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>字体风格</label>
+              <div class="seg" id="font-seg" role="group" aria-label="字体风格">
+                <button type="button" data-font="hei" aria-pressed="true">黑体</button>
+                <button type="button" data-font="round" aria-pressed="false">圆润</button>
+                <button type="button" data-font="song" aria-pressed="false">宋体</button>
+                <button type="button" data-font="kai" aria-pressed="false">楷体</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="slider-row">
+              <label for="title-size">标题大小</label>
+              <input type="range" id="title-size" min="70" max="130" step="5" value="100" />
+              <output id="title-size-out">100%</output>
+            </div>
+          </div>
+
+          <div class="field">
+            <button class="btn-random" type="button" id="btn-random">不知道选哪个？随机换一套</button>
+          </div>
+
+          <div class="adjust">
+            <h3>码图微调</h3>
+            <p class="hint">截图里如果带了多余的边框和文字，把缩放拉大、移动位置，只留下二维码本身，扫起来更稳。</p>
+            <div class="seg" id="adjust-seg" role="group" aria-label="选择要微调的码">
+              <button type="button" data-adjust="wechat" aria-pressed="true"><span class="dot" style="background:var(--wechat)"></span>微信码</button>
+              <button type="button" data-adjust="alipay" aria-pressed="false"><span class="dot" style="background:var(--alipay)"></span>支付宝码</button>
+            </div>
+            <div class="slider-row">
+              <label for="zoom">缩放</label>
+              <input type="range" id="zoom" min="55" max="260" step="1" value="100" />
+              <output id="zoom-out">100%</output>
+            </div>
+            <div class="slider-row">
+              <label for="offset-x">左右移</label>
+              <input type="range" id="offset-x" min="-60" max="60" step="1" value="0" />
+              <output id="offset-x-out">0</output>
+            </div>
+            <div class="slider-row">
+              <label for="offset-y">上下移</label>
+              <input type="range" id="offset-y" min="-60" max="60" step="1" value="0" />
+              <output id="offset-y-out">0</output>
+            </div>
+            <div class="swap-row">
+              <button class="btn-reset" type="button" id="btn-reset-adjust">重置微调</button>
+              <button class="btn-reset" type="button" id="btn-swap">左右 / 上下互换两个码</button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <p class="tips">
+        <b>用之前检查一遍：</b>下载后分别用微信和支付宝扫一下合成图，确认金额页能正常打开、收款人是你本人，再打印或发出去。
+        打印时选「上下版」贴墙、选「左右版」放柜台，A4 或 A5 都清楚。
+      </p>
+    </div>
+
+    <div class="mobile-bar">
+      <button class="btn-download" type="button" data-download>下载合成图</button>
+      <button class="btn-copy" type="button" data-copy>复制</button>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+        var WECHAT = "#07c160", ALIPAY = "#1677ff";
+        var state = {
+          layout: "vertical",
+          template: "classic",
+          pattern: "none",
+          cardStyle: "white",
+          fontStyle: "hei",
+          titleScale: 100,
+          shop: "", title: "扫码付款", footer: "微信 · 支付宝 均可付款",
+          adjustTarget: "wechat",
+          order: ["wechat", "alipay"],
+          slots: {
+            wechat: { img: null, url: null, name: "", zoom: 100, ox: 0, oy: 0 },
+            alipay: { img: null, url: null, name: "", zoom: 100, ox: 0, oy: 0 }
+          }
+        };
+
+        var canvas = document.getElementById("poster");
+        var ctx = canvas.getContext("2d");
+        var canvasBox = document.getElementById("canvas-box");
+        var statusEl = document.getElementById("status");
+
+        function setStatus(msg, kind) {
+          statusEl.textContent = msg || "";
+          statusEl.className = "status" + (kind ? " " + kind : "");
+        }
+
+        /* ---------- 模板配色 ---------- */
+        /* bg / headerBg 可以是纯色字符串，也可以是渐变色标数组 */
+        var TEMPLATES = {
+          classic: { bg: "#eef2f5", header: "split", title: "#ffffff", shop: "rgba(255,255,255,.92)",
+                     card: "#ffffff", cardLine: "rgba(23,32,43,.06)", label: "#17202b", sub: "#7a8a9c",
+                     footer: "#5b6a7a", shadow: "rgba(23,32,43,.14)", accent: "#1677ff" },
+          minimal: { bg: "#ffffff", header: "plain", title: "#17202b", shop: "#5b6a7a",
+                     card: "#ffffff", cardLine: "#e3e9f0", label: "#17202b", sub: "#8a99ab",
+                     footer: "#8a99ab", shadow: "rgba(23,32,43,.07)", accent: "#07c160" },
+          candy:   { bg: ["#fff2f7", "#e8f6ff"], header: "band", headerBg: ["#ff5c8a", "#ffb03d", "#07c160", "#1677ff"],
+                     title: "#ffffff", shop: "rgba(255,255,255,.94)",
+                     card: "#ffffff", cardLine: "rgba(255,92,138,.16)", label: "#2b2b3a", sub: "#9a8fa8",
+                     footer: "#7a6a8c", shadow: "rgba(160,80,140,.18)", accent: "#ff5c8a" },
+          mint:    { bg: ["#e9fbf2", "#c9f5e0"], header: "band", headerBg: ["#07c160", "#0aa873"],
+                     title: "#ffffff", shop: "rgba(255,255,255,.92)",
+                     card: "#ffffff", cardLine: "rgba(7,160,90,.14)", label: "#0b3d2a", sub: "#6fae90",
+                     footer: "#2f7d5f", shadow: "rgba(7,120,80,.20)", accent: "#07c160" },
+          sakura:  { bg: ["#fff0f6", "#ffd9e8"], header: "band", headerBg: ["#ff7eb6", "#ff5c8a"],
+                     title: "#ffffff", shop: "rgba(255,255,255,.94)",
+                     card: "#ffffff", cardLine: "rgba(255,92,138,.18)", label: "#7a2347", sub: "#c98aa6",
+                     footer: "#c2527d", shadow: "rgba(200,80,130,.22)", accent: "#ff7eb6" },
+          sky:     { bg: ["#eaf5ff", "#cfe7ff"], header: "band", headerBg: ["#1677ff", "#4096ff"],
+                     title: "#ffffff", shop: "rgba(255,255,255,.92)",
+                     card: "#ffffff", cardLine: "rgba(22,119,255,.15)", label: "#123a6b", sub: "#7ea6cf",
+                     footer: "#3d6ea5", shadow: "rgba(22,90,180,.20)", accent: "#1677ff" },
+          sunset:  { bg: ["#ff9a56", "#ff5c7a"], header: "plain", title: "#ffffff", shop: "rgba(255,255,255,.94)",
+                     card: "#ffffff", cardLine: "rgba(255,110,90,.18)", label: "#7a2c10", sub: "#c98a6a",
+                     footer: "#ffffff", shadow: "rgba(150,40,40,.35)", accent: "#ffffff" },
+          grape:   { bg: ["#f4ecff", "#e2d4ff"], header: "band", headerBg: ["#7c4dff", "#b04dff"],
+                     title: "#ffffff", shop: "rgba(255,255,255,.92)",
+                     card: "#ffffff", cardLine: "rgba(124,77,255,.16)", label: "#3d1f78", sub: "#a48fd0",
+                     footer: "#7a5cc2", shadow: "rgba(90,50,180,.22)", accent: "#7c4dff" },
+          lemon:   { bg: ["#fffbe0", "#ffedb0"], header: "band", headerBg: ["#f5b301", "#ffcf3f"],
+                     title: "#5c4300", shop: "rgba(92,67,0,.85)",
+                     card: "#ffffff", cardLine: "rgba(200,150,0,.20)", label: "#6b5200", sub: "#c2a95e",
+                     footer: "#9a7b1e", shadow: "rgba(170,130,0,.22)", accent: "#f5b301" },
+          forest:  { bg: ["#eef7ea", "#d6edc6"], header: "band", headerBg: ["#2e7d32", "#558b2f"],
+                     title: "#ffffff", shop: "rgba(255,255,255,.92)",
+                     card: "#ffffff", cardLine: "rgba(46,125,50,.16)", label: "#1e4620", sub: "#82ab7e",
+                     footer: "#4e7a4a", shadow: "rgba(40,100,40,.20)", accent: "#2e7d32" },
+          ocean:   { bg: ["#063b4d", "#0a7e8c"], header: "plain", title: "#ffffff", shop: "#bfeef5",
+                     card: "#ffffff", cardLine: "rgba(10,110,125,.18)", label: "#07303c", sub: "#6fa8b5",
+                     footer: "#d7f3f6", shadow: "rgba(0,30,40,.45)", accent: "#7fe3f0" },
+          neon:    { bg: ["#0d0221", "#2a0a4a"], header: "line", title: "#ffffff", shop: "#c9b8ff",
+                     card: "#1d1038", cardLine: "rgba(255,46,166,.38)", label: "#ffffff", sub: "#a99bd6",
+                     footer: "#c9b8ff", shadow: "rgba(255,46,166,.28)", accent: "#ff2ea6" },
+          gold:    { bg: ["#191919", "#3a2c17"], header: "plain", title: "#f3d27a", shop: "#d8bf8a",
+                     card: "#fffdf5", cardLine: "rgba(190,150,60,.25)", label: "#4a3510", sub: "#b39b62",
+                     footer: "#e6c87a", shadow: "rgba(0,0,0,.50)", accent: "#d4af37" },
+          festive: { bg: ["#c81e1e", "#8f1414"], header: "goldline", title: "#ffe9a8", shop: "#ffd9d9",
+                     card: "#fffdf7", cardLine: "rgba(160,30,30,.12)", label: "#7f1d1d", sub: "#b07a6a",
+                     footer: "#ffe9a8", shadow: "rgba(80,0,0,.35)", accent: "#ffd978" },
+          dark:    { bg: "#141a22", header: "line", title: "#ffffff", shop: "#9db0c3",
+                     card: "#1f2833", cardLine: "rgba(255,255,255,.07)", label: "#ffffff", sub: "#8fa3b8",
+                     footer: "#8fa3b8", shadow: "rgba(0,0,0,.45)", accent: "#4096ff" }
+        };
+        var FONTS = {
+          hei: "'PingFang SC','Hiragino Sans GB','Microsoft YaHei','Noto Sans SC',sans-serif",
+          round: "'Yuanti SC','PingFang SC','Hiragino Maru Gothic ProN','Microsoft YaHei','Noto Sans SC',sans-serif",
+          song: "'Songti SC','STSong','SimSun','Noto Serif SC',serif",
+          kai: "'Kaiti SC','STKaiti','KaiTi','Noto Serif SC',serif"
+        };
+
+        function rr(x, y, w, h, r) {
+          r = Math.min(r, w / 2, h / 2);
+          ctx.beginPath();
+          ctx.moveTo(x + r, y);
+          ctx.arcTo(x + w, y, x + w, y + h, r);
+          ctx.arcTo(x + w, y + h, x, y + h, r);
+          ctx.arcTo(x, y + h, x, y, r);
+          ctx.arcTo(x, y, x + w, y, r);
+          ctx.closePath();
+        }
+        function font(weight, size) {
+          return weight + " " + size + "px " + (FONTS[state.fontStyle] || FONTS.hei);
+        }
+        function gradient(stops, x0, y0, x1, y1) {
+          var g = ctx.createLinearGradient(x0, y0, x1, y1);
+          stops.forEach(function (c, i) { g.addColorStop(stops.length === 1 ? 0 : i / (stops.length - 1), c); });
+          return g;
+        }
+        function paint(value, x0, y0, x1, y1) {
+          return Array.isArray(value) ? gradient(value, x0, y0, x1, y1) : value;
+        }
+        function fitFont(text, weight, size, maxWidth) {
+          ctx.font = font(weight, size);
+          while (ctx.measureText(text).width > maxWidth && size > 24) {
+            size -= 4; ctx.font = font(weight, size);
+          }
+          return size;
+        }
+
+        /* ---------- 绘制合成图 ---------- */
+        function draw() {
+          var vertical = state.layout === "vertical";
+          var W = vertical ? 1080 : 1680;
+          var H = vertical ? 1640 : 1080;
+          if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+          canvasBox.className = "canvas-box " + (vertical ? "portrait" : "landscape");
+          var t = TEMPLATES[state.template];
+
+          // 背景（纯色或斜向渐变）+ 花纹
+          ctx.fillStyle = paint(t.bg, 0, 0, W * 0.35, H);
+          ctx.fillRect(0, 0, W, H);
+          drawPattern(t, W, H);
+
+          // 头部
+          var headerH = vertical ? 252 : 216;
+          if (t.header === "split") {
+            ctx.fillStyle = WECHAT; ctx.fillRect(0, 0, W / 2, headerH);
+            ctx.fillStyle = ALIPAY; ctx.fillRect(W / 2, 0, W / 2, headerH);
+            // 中间斜切高光
+            ctx.fillStyle = "rgba(255,255,255,.16)";
+            ctx.beginPath();
+            ctx.moveTo(W / 2 - 26, 0); ctx.lineTo(W / 2 + 26, 0);
+            ctx.lineTo(W / 2 - 26, headerH); ctx.lineTo(W / 2 - 78, headerH);
+            ctx.closePath(); ctx.fill();
+          } else if (t.header === "band") {
+            ctx.fillStyle = paint(t.headerBg, 0, 0, W, 0);
+            ctx.fillRect(0, 0, W, headerH);
+            ctx.fillStyle = "rgba(255,255,255,.14)";
+            ctx.beginPath();
+            ctx.moveTo(W * 0.62, 0); ctx.lineTo(W * 0.78, 0);
+            ctx.lineTo(W * 0.66, headerH); ctx.lineTo(W * 0.50, headerH);
+            ctx.closePath(); ctx.fill();
+          } else if (t.header === "line") {
+            ctx.fillStyle = WECHAT; ctx.fillRect(0, headerH - 8, W / 2, 8);
+            ctx.fillStyle = ALIPAY; ctx.fillRect(W / 2, headerH - 8, W / 2, 8);
+          } else if (t.header === "goldline") {
+            ctx.fillStyle = "rgba(255,217,120,.9)";
+            ctx.fillRect(0, headerH - 6, W, 3);
+          }
+
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          var title = state.title.trim() || "扫码付款";
+          var shop = state.shop.trim();
+          if (shop) {
+            ctx.fillStyle = t.shop;
+            fitFont(shop, "600", vertical ? 46 : 42, W - 160);
+            ctx.fillText(shop, W / 2, headerH / 2 - (vertical ? 58 : 50));
+            ctx.fillStyle = t.title;
+            fitFont(title, "800", Math.round((vertical ? 96 : 88) * state.titleScale / 100), W - 160);
+            ctx.fillText(title, W / 2, headerH / 2 + (vertical ? 42 : 38));
+          } else {
+            ctx.fillStyle = t.title;
+            fitFont(title, "800", Math.round((vertical ? 104 : 92) * state.titleScale / 100), W - 160);
+            ctx.fillText(title, W / 2, headerH / 2 + 4);
+          }
+
+          // 两个码卡片
+          var pad = vertical ? 64 : 56;
+          var gap = 36;
+          var footerH = vertical ? 104 : 88;
+          var areaY = headerH + (vertical ? 44 : 40);
+          var areaH = H - areaY - footerH;
+          var cardW = vertical ? W - pad * 2 : (W - pad * 2 - gap) / 2;
+          var cardH = vertical ? (areaH - gap) / 2 : areaH;
+          var positions = vertical
+            ? [{ x: pad, y: areaY }, { x: pad, y: areaY + cardH + gap }]
+            : [{ x: pad, y: areaY }, { x: pad + cardW + gap, y: areaY }];
+
+          drawCard(positions[0].x, positions[0].y, cardW, cardH, state.order[0], t);
+          drawCard(positions[1].x, positions[1].y, cardW, cardH, state.order[1], t);
+
+          // 底部小字
+          var footer = state.footer.trim();
+          if (footer) {
+            ctx.fillStyle = t.footer;
+            fitFont(footer, "600", vertical ? 40 : 38, W - 140);
+            ctx.fillText(footer, W / 2, H - footerH / 2 - 6);
+          }
+        }
+
+        /* 背景花纹：固定种子，每次绘制位置一致，不会闪烁 */
+        function drawPattern(t, W, H) {
+          var p = state.pattern;
+          if (p === "none") return;
+          var seed = 20261222;
+          function rnd() { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; }
+          ctx.save();
+          if (p === "dots") {
+            ctx.fillStyle = t.accent; ctx.globalAlpha = 0.14;
+            var gap = 76, row = 0;
+            for (var y = 38; y < H; y += gap, row++) {
+              for (var x = 38 + (row % 2) * gap / 2; x < W; x += gap) {
+                ctx.beginPath(); ctx.arc(x, y, 8, 0, Math.PI * 2); ctx.fill();
+              }
+            }
+          } else if (p === "rings") {
+            ctx.strokeStyle = t.accent; ctx.globalAlpha = 0.16; ctx.lineWidth = 6;
+            for (var i = 0; i < 30; i++) {
+              ctx.beginPath();
+              ctx.arc(rnd() * W, rnd() * H, 20 + rnd() * 80, 0, Math.PI * 2);
+              ctx.stroke();
+            }
+          } else if (p === "stripes") {
+            ctx.strokeStyle = t.accent; ctx.globalAlpha = 0.08; ctx.lineWidth = 26;
+            for (var s = -H; s < W + H; s += 92) {
+              ctx.beginPath(); ctx.moveTo(s, H + 20); ctx.lineTo(s + H, -20); ctx.stroke();
+            }
+          } else if (p === "confetti") {
+            var colors = [WECHAT, ALIPAY, "#ffb03d", "#ff5c8a", t.accent];
+            ctx.globalAlpha = 0.4;
+            for (var j = 0; j < 110; j++) {
+              ctx.save();
+              ctx.translate(rnd() * W, rnd() * H);
+              ctx.rotate(rnd() * Math.PI);
+              ctx.fillStyle = colors[j % colors.length];
+              if (j % 3 === 0) { ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill(); }
+              else ctx.fillRect(-11, -4, 22, 8);
+              ctx.restore();
+            }
+          }
+          ctx.restore();
+        }
+
+        function drawCard(x, y, w, h, key, t) {
+          var isWechat = key === "wechat";
+          var brand = isWechat ? WECHAT : ALIPAY;
+          var slot = state.slots[key];
+
+          var style = state.cardStyle;
+          var labelColor = style === "brand" ? "#ffffff" : t.label;
+          var subColor = style === "brand" ? "rgba(255,255,255,.82)" : t.sub;
+          if (style === "outline") {
+            rr(x, y, w, h, 38);
+            ctx.fillStyle = "rgba(255,255,255,.10)"; ctx.fill();
+            ctx.strokeStyle = brand; ctx.lineWidth = 5; ctx.stroke();
+          } else {
+            ctx.save();
+            ctx.shadowColor = t.shadow; ctx.shadowBlur = 34; ctx.shadowOffsetY = 12;
+            rr(x, y, w, h, 38);
+            ctx.fillStyle = style === "brand" ? brand : t.card; ctx.fill();
+            ctx.restore();
+            rr(x, y, w, h, 38); ctx.strokeStyle = t.cardLine; ctx.lineWidth = 2; ctx.stroke();
+            // 顶部色条
+            ctx.save(); rr(x, y, w, h, 38); ctx.clip();
+            ctx.fillStyle = style === "brand" ? "rgba(0,0,0,.16)" : brand;
+            ctx.fillRect(x, y, w, 14);
+            ctx.restore();
+          }
+
+          // 标签行：¥ 圆标 + 名称
+          var labelY = y + 74;
+          var label = isWechat ? "微信支付" : "支付宝";
+          var sub = isWechat ? "WeChat Pay" : "Alipay";
+          ctx.font = font("800", 54);
+          var labelW = ctx.measureText(label).width;
+          ctx.font = font("600", 32);
+          var subW = ctx.measureText(sub).width;
+          var groupW = 64 + 18 + labelW + 16 + subW;
+          var gx = x + (w - groupW) / 2;
+          ctx.beginPath(); ctx.arc(gx + 32, labelY, 32, 0, Math.PI * 2);
+          ctx.fillStyle = style === "brand" ? "#ffffff" : brand; ctx.fill();
+          ctx.fillStyle = style === "brand" ? brand : "#ffffff"; ctx.font = font("800", 38);
+          ctx.textAlign = "center"; ctx.fillText("¥", gx + 32, labelY + 2);
+          ctx.textAlign = "left";
+          ctx.fillStyle = labelColor; ctx.font = font("800", 54);
+          ctx.fillText(label, gx + 82, labelY + 2);
+          ctx.fillStyle = subColor; ctx.font = font("600", 32);
+          ctx.fillText(sub, gx + 82 + labelW + 16, labelY + 6);
+          ctx.textAlign = "center";
+
+          // 码图区（白底，保证好扫）
+          var qrSize = Math.min(w - 150, h - 190);
+          var qx = x + (w - qrSize) / 2;
+          var qy = y + 128 + (h - 128 - qrSize) / 2;
+          rr(qx, qy, qrSize, qrSize, 20);
+          ctx.fillStyle = "#ffffff"; ctx.fill();
+
+          if (slot.img) {
+            ctx.save(); rr(qx, qy, qrSize, qrSize, 20); ctx.clip();
+            var iw = slot.img.naturalWidth, ih = slot.img.naturalHeight;
+            var scale = Math.max(qrSize / iw, qrSize / ih) * (slot.zoom / 100);
+            var dw = iw * scale, dh = ih * scale;
+            var dx = qx + (qrSize - dw) / 2 + (slot.ox / 100) * qrSize;
+            var dy = qy + (qrSize - dh) / 2 + (slot.oy / 100) * qrSize;
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = "high";
+            ctx.drawImage(slot.img, dx, dy, dw, dh);
+            ctx.restore();
+            rr(qx, qy, qrSize, qrSize, 20);
+            ctx.strokeStyle = "rgba(23,32,43,.10)"; ctx.lineWidth = 2; ctx.stroke();
+          } else {
+            // 待上传占位：四角括号 + 提示
+            ctx.strokeStyle = brand; ctx.lineWidth = 9; ctx.lineCap = "round";
+            var m = 46, len = 64;
+            var corners = [
+              [qx + m, qy + m, 1, 1], [qx + qrSize - m, qy + m, -1, 1],
+              [qx + m, qy + qrSize - m, 1, -1], [qx + qrSize - m, qy + qrSize - m, -1, -1]
+            ];
+            corners.forEach(function (c) {
+              ctx.beginPath();
+              ctx.moveTo(c[0] + c[2] * len, c[1]);
+              ctx.lineTo(c[0], c[1]);
+              ctx.lineTo(c[0], c[1] + c[3] * len);
+              ctx.stroke();
+            });
+            ctx.fillStyle = "#93a5b8"; ctx.font = font("700", 40);
+            ctx.fillText(isWechat ? "待上传微信码" : "待上传支付宝码", qx + qrSize / 2, qy + qrSize / 2 - 28);
+            ctx.font = font("500", 31); ctx.fillStyle = "#b3c1d0";
+            ctx.fillText("在上方选择图片", qx + qrSize / 2, qy + qrSize / 2 + 30);
+          }
+        }
+
+        /* ---------- 上传处理 ---------- */
+        function loadFile(key, file) {
+          if (!file) return;
+          if (!/^image\//.test(file.type)) { setStatus("这不是图片文件，请选择收款码截图。", "warn"); return; }
+          var slot = state.slots[key];
+          if (slot.url) URL.revokeObjectURL(slot.url);
+          slot.url = URL.createObjectURL(file);
+          slot.name = file.name || "";
+          var img = new Image();
+          img.onload = function () {
+            slot.img = img;
+            refreshSlotUI(key);
+            draw();
+            var other = key === "wechat" ? "alipay" : "wechat";
+            if (!state.slots[other].img) {
+              setStatus((key === "wechat" ? "微信码" : "支付宝码") + "已放好，再上传另一个就能合成。", "ok");
+            } else {
+              setStatus("两个码都齐了，检查预览没问题就可以下载。", "ok");
+            }
+          };
+          img.onerror = function () { setStatus("这张图读不出来，换一张截图试试。", "warn"); };
+          img.src = slot.url;
+        }
+
+        function refreshSlotUI(key) {
+          var slot = state.slots[key];
+          var box = document.getElementById("slot-" + key);
+          var thumb = document.getElementById("thumb-" + key);
+          var sub = document.getElementById("sub-" + key);
+          var pick = box.querySelector("[data-pick]");
+          if (slot.img) {
+            box.classList.add("filled");
+            thumb.innerHTML = "";
+            var im = document.createElement("img");
+            im.src = slot.url; im.alt = (key === "wechat" ? "微信" : "支付宝") + "收款码缩略图";
+            thumb.appendChild(im);
+            sub.textContent = "已上传 ✓";
+            pick.textContent = "换一张";
+          } else {
+            box.classList.remove("filled");
+            sub.textContent = "还没上传";
+            pick.textContent = "选择图片";
+          }
+        }
+
+        ["wechat", "alipay"].forEach(function (key) {
+          var input = document.getElementById("file-" + key);
+          var box = document.getElementById("slot-" + key);
+          box.querySelector("[data-pick]").addEventListener("click", function () { input.click(); });
+          input.addEventListener("change", function () {
+            loadFile(key, input.files && input.files[0]);
+            input.value = "";
+          });
+          box.querySelector("[data-remove]").addEventListener("click", function () {
+            var slot = state.slots[key];
+            if (slot.url) URL.revokeObjectURL(slot.url);
+            slot.img = null; slot.url = null; slot.name = "";
+            slot.zoom = 100; slot.ox = 0; slot.oy = 0;
+            var thumb = document.getElementById("thumb-" + key);
+            thumb.innerHTML = '<svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><rect x="5" y="5" width="15" height="15" rx="3" stroke="currentColor" stroke-width="3.5"/><rect x="28" y="5" width="15" height="15" rx="3" stroke="currentColor" stroke-width="3.5"/><rect x="5" y="28" width="15" height="15" rx="3" stroke="currentColor" stroke-width="3.5"/><path d="M28 28h7v7h-7zM38 38h5v5h-5zM28 40h4v3h-4zM40 28h3v4h-3z" fill="currentColor"/></svg>';
+            refreshSlotUI(key); syncSliders(); draw();
+            setStatus("已移除" + (key === "wechat" ? "微信码" : "支付宝码") + "。", "");
+          });
+          ["dragenter", "dragover"].forEach(function (ev) {
+            box.addEventListener(ev, function (e) { e.preventDefault(); box.classList.add("dragging"); });
+          });
+          ["dragleave", "drop"].forEach(function (ev) {
+            box.addEventListener(ev, function (e) { e.preventDefault(); box.classList.remove("dragging"); });
+          });
+          box.addEventListener("drop", function (e) {
+            var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+            loadFile(key, f);
+          });
+        });
+        window.addEventListener("dragover", function (e) { e.preventDefault(); });
+        window.addEventListener("drop", function (e) { e.preventDefault(); });
+
+        document.addEventListener("paste", function (e) {
+          var items = (e.clipboardData && e.clipboardData.items) || [];
+          for (var i = 0; i < items.length; i++) {
+            if (/^image\//.test(items[i].type)) {
+              var target = !state.slots.wechat.img ? "wechat"
+                : (!state.slots.alipay.img ? "alipay" : state.adjustTarget);
+              loadFile(target, items[i].getAsFile());
+              break;
+            }
+          }
+        });
+
+        /* ---------- 文字与版式 ---------- */
+        document.getElementById("shop-name").addEventListener("input", function (e) { state.shop = e.target.value; draw(); });
+        document.getElementById("main-title").addEventListener("input", function (e) { state.title = e.target.value; draw(); });
+        document.getElementById("footer-text").addEventListener("input", function (e) { state.footer = e.target.value; draw(); });
+
+        function segWire(id, attr, apply) {
+          var seg = document.getElementById(id);
+          seg.addEventListener("click", function (e) {
+            var btn = e.target.closest("button[data-" + attr + "]");
+            if (!btn) return;
+            seg.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
+            apply(btn.getAttribute("data-" + attr));
+          });
+        }
+        segWire("layout-seg", "layout", function (v) { state.layout = v; draw(); });
+        segWire("template-grid", "template", function (v) { state.template = v; draw(); });
+        segWire("adjust-seg", "adjust", function (v) { state.adjustTarget = v; syncSliders(); });
+        segWire("pattern-seg", "pattern", function (v) { state.pattern = v; draw(); });
+        segWire("card-seg", "card", function (v) { state.cardStyle = v; draw(); });
+        segWire("font-seg", "font", function (v) { state.fontStyle = v; draw(); });
+
+        var titleSizeEl = document.getElementById("title-size");
+        titleSizeEl.addEventListener("input", function () {
+          state.titleScale = +titleSizeEl.value;
+          document.getElementById("title-size-out").textContent = state.titleScale + "%";
+          draw();
+        });
+
+        function setPressed(id, attr, value) {
+          document.getElementById(id).querySelectorAll("button").forEach(function (b) {
+            b.setAttribute("aria-pressed", b.getAttribute("data-" + attr) === value ? "true" : "false");
+          });
+        }
+        document.getElementById("btn-random").addEventListener("click", function () {
+          function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+          state.template = pick(Object.keys(TEMPLATES));
+          state.pattern = pick(["none", "dots", "rings", "stripes", "confetti"]);
+          state.cardStyle = pick(["white", "white", "brand", "outline"]);
+          state.fontStyle = pick(["hei", "round", "song", "kai"]);
+          setPressed("template-grid", "template", state.template);
+          setPressed("pattern-seg", "pattern", state.pattern);
+          setPressed("card-seg", "card", state.cardStyle);
+          setPressed("font-seg", "font", state.fontStyle);
+          draw();
+          setStatus("换了一套新搭配，不喜欢就再点一次。", "ok");
+        });
+
+        /* ---------- 微调滑杆 ---------- */
+        var zoomEl = document.getElementById("zoom");
+        var oxEl = document.getElementById("offset-x");
+        var oyEl = document.getElementById("offset-y");
+        function syncSliders() {
+          var s = state.slots[state.adjustTarget];
+          zoomEl.value = s.zoom; oxEl.value = s.ox; oyEl.value = s.oy;
+          document.getElementById("zoom-out").textContent = s.zoom + "%";
+          document.getElementById("offset-x-out").textContent = s.ox;
+          document.getElementById("offset-y-out").textContent = s.oy;
+        }
+        zoomEl.addEventListener("input", function () {
+          state.slots[state.adjustTarget].zoom = +zoomEl.value; syncSliders(); draw();
+        });
+        oxEl.addEventListener("input", function () {
+          state.slots[state.adjustTarget].ox = +oxEl.value; syncSliders(); draw();
+        });
+        oyEl.addEventListener("input", function () {
+          state.slots[state.adjustTarget].oy = +oyEl.value; syncSliders(); draw();
+        });
+        document.getElementById("btn-reset-adjust").addEventListener("click", function () {
+          var s = state.slots[state.adjustTarget];
+          s.zoom = 100; s.ox = 0; s.oy = 0; syncSliders(); draw();
+        });
+        document.getElementById("btn-swap").addEventListener("click", function () {
+          // 只换两个卡片的先后位置，标签始终跟着各自的码走，不会标错
+          state.order.reverse();
+          draw();
+          setStatus(state.order[0] === "alipay"
+            ? "已换成支付宝在前、微信在后。"
+            : "已换成微信在前、支付宝在后。", "ok");
+        });
+
+        /* ---------- 下载 / 复制 ---------- */
+        function ready() {
+          if (!state.slots.wechat.img && !state.slots.alipay.img) {
+            setStatus("先上传至少一个收款码，再下载。", "warn");
+            document.getElementById("slot-wechat").scrollIntoView({ behavior: "smooth", block: "center" });
+            return false;
+          }
+          return true;
+        }
+        function fileName() {
+          var shop = state.shop.trim().replace(/[\\/:*?"<>|]/g, "");
+          return "双码合一" + (shop ? "-" + shop : "") + ".png";
+        }
+        document.querySelectorAll("[data-download]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            if (!ready()) return;
+            draw();
+            canvas.toBlob(function (blob) {
+              if (!blob) { setStatus("生成失败，再点一次试试。", "warn"); return; }
+              var url = URL.createObjectURL(blob);
+              var a = document.createElement("a");
+              a.href = url; a.download = fileName();
+              document.body.appendChild(a); a.click(); a.remove();
+              setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+              var only = !state.slots.wechat.img || !state.slots.alipay.img;
+              setStatus(only
+                ? "已下载（目前只有一个码）。用对应 App 扫一遍确认能付款。"
+                : "已下载高清图。贴出去之前，用微信和支付宝各扫一遍确认。", "ok");
+            }, "image/png");
+          });
+        });
+        document.querySelectorAll("[data-copy]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            if (!ready()) return;
+            if (!navigator.clipboard || !window.ClipboardItem) {
+              setStatus("这个浏览器不支持复制图片，请用「下载合成图」。", "warn"); return;
+            }
+            draw();
+            canvas.toBlob(function (blob) {
+              if (!blob) { setStatus("生成失败，再点一次试试。", "warn"); return; }
+              navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]).then(function () {
+                setStatus("已复制图片，可以直接粘贴到微信里发出去。", "ok");
+              }, function () {
+                setStatus("复制没成功，请用「下载合成图」。", "warn");
+              });
+            }, "image/png");
+          });
+        });
+
+        syncSliders();
+        draw();
+      })();
+    </script>
+  </body>
+</html>
