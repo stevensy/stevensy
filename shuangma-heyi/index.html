@@ -67,24 +67,38 @@
 
       .layout {
         display: grid; gap: 16px;
-        grid-template-areas: "upload" "preview" "settings" "publish";
+        grid-template-areas: "upload" "studio";
       }
       @media (min-width: 920px) {
         .layout {
-          grid-template-columns: 440px 1fr;
-          grid-template-areas: "upload preview" "settings preview" "publish preview";
+          grid-template-columns: 360px 1fr;
+          grid-template-areas: "upload studio";
           align-items: start;
         }
-        .preview-card { position: sticky; top: 16px; }
+        .upload-card { position: sticky; top: 16px; }
+      }
+      /* 选模板 + 预览放一块，都不悬浮；选完模板弹窗显示最终效果，不用上移找预览 */
+      .studio-body { display: block; }
+      .preview-pane {
+        background: var(--surface-2); border: 1px solid var(--line); border-radius: 16px;
+        padding: 14px; margin-bottom: 18px;
+      }
+      .template-intro { color: var(--ink-2); font-size: 13px; line-height: 1.55; margin: 0 2px 14px; }
+      @media (min-width: 920px) {
+        .studio-body {
+          display: grid; grid-template-columns: minmax(300px, 360px) 1fr;
+          gap: 20px; align-items: start;
+        }
+        .preview-pane {
+          border: 0; padding: 0; margin: 0; background: transparent;
+        }
       }
       .card {
         background: var(--surface); border: 1px solid var(--line);
         border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px;
       }
       .upload-card { grid-area: upload; }
-      .settings-card { grid-area: settings; }
-      .publish-card { grid-area: publish; }
-      .preview-card { grid-area: preview; }
+      .studio-card { grid-area: studio; }
       .card h2 { font-size: 16px; margin: 0 0 4px; display: flex; align-items: center; gap: 9px; }
       .step {
         flex: none; width: 24px; height: 24px; border-radius: 50%;
@@ -134,14 +148,18 @@
         background-image: repeating-conic-gradient(#d8dee6 0% 25%, #fff 0% 50%);
         background-size: 22px 22px;
       }
-      .canvas-btn { border: 0; padding: 0; background: none; display: block; max-width: 100%; }
-      canvas#poster { max-width: 100%; height: auto; border-radius: 8px; box-shadow: 0 14px 36px rgba(0,0,0,.22); background: transparent; display: block; }
+      .canvas-btn { border: 0; padding: 0; background: none; display: grid; place-items: center; width: 100%; }
+      canvas#poster {
+        width: auto; height: auto; max-width: 100%;
+        max-height: 54vh; max-height: 54dvh;
+        border-radius: 8px; box-shadow: 0 14px 36px rgba(0,0,0,.22); background: transparent; display: block;
+      }
+      @media (min-width: 920px) {
+        canvas#poster { max-height: min(540px, calc(100vh - 320px)); }
+      }
       .autocrop { margin-top: 16px; }
       .autocrop .field { margin-bottom: 0; }
       .autocrop p { color: var(--ink-2); font-size: 12.5px; line-height: 1.55; margin: 8px 2px 0; }
-      .canvas-box.landscape canvas#poster { width: 100%; }
-      .canvas-box.portrait .canvas-btn { width: min(100%, 430px); }
-      .canvas-box.portrait canvas#poster { width: 100%; }
       .btn-zoom {
         width: 100%; min-height: 44px; margin-top: 12px; border-radius: 12px; font-weight: 800; font-size: 15px;
         border: 1.5px dashed color-mix(in srgb, var(--alipay) 55%, var(--line));
@@ -155,10 +173,6 @@
         box-shadow: 0 8px 20px rgba(10, 140, 130, .35);
       }
       .btn-download:active { filter: brightness(.94); }
-      .btn-copy {
-        min-height: 52px; padding: 0 18px; border-radius: 14px; font-weight: 700;
-        border: 1.5px solid var(--line); background: var(--surface); color: var(--ink);
-      }
       .status { min-height: 22px; margin: 10px 2px 0; font-size: 13.5px; line-height: 1.5; color: var(--ink-2); text-align: center; }
       .status.ok { color: var(--wechat-dark); }
       .status.warn { color: var(--danger); }
@@ -183,11 +197,12 @@
       }
       .seg button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 2px 8px rgba(0,0,0,.12); }
       .seg button .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
-      .seg[hidden], .publish-card[hidden] { display: none; }
+      .seg[hidden] { display: none; }
       .mode-field { margin-bottom: 14px; }
       .mode-field .seg + .seg { margin-top: 8px; }
       .mode-note { color: var(--ink-2); font-size: 13px; line-height: 1.55; margin: 9px 2px 0; }
       .pairing { color: var(--ink-2); font-size: 13.5px; line-height: 1.55; margin: 10px 2px 0; text-align: center; }
+      .preview-pane .pairing { margin-top: 9px; }
       .pairing b { color: var(--ink); }
 
       /* 模板画廊：真实渲染的缩略图预览 */
@@ -240,20 +255,6 @@
       .swap-row { display: flex; gap: 10px; margin-top: 14px; }
       .swap-row button { flex: 1; }
 
-      .how { margin: 0 0 14px 33px; padding-left: 20px; color: var(--ink-2); font-size: 13.5px; line-height: 1.65; }
-      .how li { margin-bottom: 6px; }
-      .how b { color: var(--ink); }
-      .btn-paypage {
-        width: 100%; min-height: 50px; border: 0; border-radius: 13px; color: #fff;
-        font-size: 16px; font-weight: 800; margin-bottom: 16px;
-        background: linear-gradient(90deg, var(--wechat), var(--alipay));
-      }
-      .btn-paypage:active { filter: brightness(.94); }
-      .why {
-        background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px;
-        padding: 11px 13px; font-size: 13px; line-height: 1.6; color: var(--ink-2); margin: 0 0 14px 33px;
-      }
-      .why b { color: var(--ink); }
       .tips { margin: 16px 4px 0; color: var(--ink-2); font-size: 13px; line-height: 1.7; }
       .tips b { color: var(--ink); }
 
@@ -302,7 +303,7 @@
       .mobile-bar { display: none; }
       @media (max-width: 919px) {
         .wrap { padding-bottom: 118px; }
-        .preview-card .actions { display: none; }
+        .preview-pane .actions { display: none; }
         .mobile-bar {
           display: flex; gap: 10px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
           padding: 10px 14px calc(10px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
@@ -318,8 +319,8 @@
       <div class="intro">
         <div class="mark" aria-hidden="true"><span></span><span></span><b>¥</b></div>
         <div>
-          <h1>双码合一，也能分开展示</h1>
-          <p>上传微信和支付宝两个收款码，两种展示方式随你选：<b>一张合一码</b>，客户用微信或支付宝扫同一张码都能付（要完成第 4 步把跳转页放到网上）；<b>双码分开</b>，微信码和支付宝码并列或上下排在一张图里，上传完就能直接下载。每套模板都配一句专属文案。</p>
+          <h1>双码合一，一张图搞定</h1>
+          <p>上传微信和支付宝两个收款码，就在<b>当前页面直接生成</b>，预览没问题就能下载，不用跳转、不用填网址。<b>合成一张码</b>：一张二维码，左半是微信收款码、右半是支付宝收款码，拼成一个方码；<b>双码分开</b>：两个完整码左右并列或上下排列。28 套模板，每套配一句专属文案。</p>
         </div>
       </div>
 
@@ -353,14 +354,16 @@
           <input type="file" id="file-alipay" accept="image/*" hidden />
         </section>
 
-        <!-- 预览 -->
-        <section class="card preview-card" aria-labelledby="h-preview">
-          <h2 id="h-preview"><span class="step">2</span>预览效果</h2>
-          <p class="hint" id="preview-hint">图里只有一个二维码，这就是客户要扫的那张码。点大图可以放大看最终效果。</p>
+        <!-- 选模板：点完立刻弹窗显示最终效果，不用上移找预览 -->
+        <section class="card studio-card" aria-labelledby="h-studio">
+          <h2 id="h-studio"><span class="step">2</span>选模板，弹窗看最终效果</h2>
+          <p class="hint" id="preview-hint">点任意一套模板，立刻弹窗显示这套的最终效果大图，满意直接下载，也可以在弹窗里左右切换对比。</p>
+          <div class="studio-body">
+          <div class="preview-pane">
           <div class="field mode-field">
             <label>展示方式</label>
             <div class="seg" id="mode-seg" role="group" aria-label="展示方式">
-              <button type="button" data-mode="combined" aria-pressed="true">一张合一码</button>
+              <button type="button" data-mode="combined" aria-pressed="true">合成一张码</button>
               <button type="button" data-mode="separate" aria-pressed="false">双码分开</button>
             </div>
             <div class="seg" id="layout-seg" role="group" aria-label="双码排列方式" hidden>
@@ -371,60 +374,42 @@
           </div>
           <div class="canvas-box portrait" id="canvas-box">
             <button class="canvas-btn" type="button" id="canvas-btn" aria-label="放大查看最终效果">
-              <canvas id="poster" width="1240" height="1420" aria-label="微信支付宝都能扫的合一收款码预览"></canvas>
+              <canvas id="poster" width="1240" height="1420" aria-label="一张二维码左半微信右半支付宝的预览"></canvas>
             </button>
           </div>
           <button class="btn-zoom" type="button" id="btn-zoom">点击看最终大图效果</button>
           <div class="actions">
             <button class="btn-download" type="button" data-download>下载收款图</button>
-            <button class="btn-copy" type="button" data-copy>复制图片</button>
           </div>
+          <p class="pairing" id="pairing"></p>
           <p class="status" id="status" role="status" aria-live="polite"></p>
-        </section>
-
-        <!-- 设置 -->
-        <section class="card settings-card" aria-labelledby="h-settings">
-          <h2 id="h-settings"><span class="step">3</span>选一套模板</h2>
-          <p class="hint">28 套模板，版式各不相同：国潮醒狮、财神、黑金高级、彩虹、星空、贴纸风、复古落日……一张图配一句专属文案，招财猫是「你今天付款的样子就很美」，其余各有各的说法，选哪套就用哪句。点一下看最终大图。</p>
+          </div>
+          <div class="template-pane">
+          <p class="template-intro">28 套模板，版式各不相同：国潮醒狮、财神、黑金高级、彩虹、星空、贴纸风、复古落日……一张图配一句专属文案，招财猫是「你今天付款的样子就很美」，其余各有各的说法，选哪套就用哪句。点哪套，就弹窗看哪套的最终效果。</p>
           <div class="field">
-            <label>模板样式 <small>（点一下看最终效果，左右切换对比）</small></label>
+            <label>模板样式 <small>（点一下，弹窗看最终效果）</small></label>
             <div class="templates" id="template-grid" role="group" aria-label="模板样式"></div>
-            <p class="pairing" id="pairing"></p>
           </div>
           <div class="field">
-            <button class="btn-random" type="button" id="btn-random">随机换一套看看</button>
+            <button class="btn-random" type="button" id="btn-random">随机换一套，弹窗看效果</button>
           </div>
           <div class="field">
             <label for="shop-name">店名 <small>（可不填，会显示在图最上方）</small></label>
             <input type="text" id="shop-name" maxlength="16" placeholder="如：老王小吃店" autocomplete="off" />
           </div>
-        </section>
-
-        <!-- 第四步：让一张码双扫 -->
-        <section class="card publish-card" id="publish-card" aria-labelledby="h-publish">
-          <h2 id="h-publish"><span class="step">4</span>让这一张码双扫 <small style="color:var(--ink-2);font-weight:400">（仅合一码需要）</small></h2>
-          <p class="why"><b>先说清原理：</b>把两个码各拼一半的图，微信和支付宝都扫不出来。真正能双扫的合一码，扫开的是一个网址，网址自动认出是微信还是支付宝，再把客户送到对应的收款码。所以要多做一步：把下面生成的跳转页放到网上。</p>
-          <ol class="how">
-            <li>上传好两个收款码后，点下面按钮，下载<b>跳转页 pay.html</b>（里面已经装好你的两个收款码）。</li>
-            <li>把 pay.html 放到网上能打开的地方，比如免费的 <b>GitHub Pages</b> 或你自己的网站。</li>
-            <li>把打开 pay.html 的<b>网址粘到下面</b>，预览里立刻生成真正的合一码，下载打印就行。</li>
-          </ol>
-          <button class="btn-paypage" type="button" id="btn-paypage">下载跳转页 pay.html</button>
-          <div class="field" style="margin-bottom:0">
-            <label for="pay-url">跳转页网址 <small>（粘进来就生成合一码）</small></label>
-            <input type="text" id="pay-url" placeholder="如：https://你的名字.github.io/pay.html" autocomplete="off" inputmode="url" />
+          </div>
           </div>
         </section>
+
       </div>
 
       <p class="tips">
-        <b>用之前检查一遍：</b>合一码下载后分别用微信和支付宝扫同一张码：支付宝扫开会自动跳到付款页；微信扫开会显示你的微信收款码，长按识别就能付款。双码分开则用微信扫微信码、支付宝扫支付宝码。两边都确认收款人是你本人，再打印贴墙或放柜台。
+        <b>用之前检查一遍：</b>「合成一张码」是左半微信、右半支付宝拼成的一张二维码，贴出去前务必用微信和支付宝各扫一次实测，扫不出来就改用「双码分开」；确认收款人是你本人，再打印贴墙或放柜台。
       </p>
     </div>
 
     <div class="mobile-bar">
       <button class="btn-download" type="button" data-download>下载收款图</button>
-      <button class="btn-copy" type="button" data-copy>复制</button>
     </div>
 
     <!-- 最终效果大图预览 -->
@@ -453,17 +438,15 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
     <script>
       (function () {
         "use strict";
         var WECHAT = "#07c160", ALIPAY = "#1677ff";
         var state = {
           template: "cat",
-          mode: "combined", /* combined=一张合一码，separate=微信/支付宝双码分开展示 */
+          mode: "combined", /* combined=合成一张码（一张二维码左半微信右半支付宝），separate=双码分开展示 */
           layout: "side", /* 分开时：side=左右并列，stack=上下排列 */
           shop: "",
-          payUrl: "",
           slots: {
             wechat: { img: null, url: null, name: "", clean: null, data: "" },
             alipay: { img: null, url: null, name: "", clean: null, data: "" }
@@ -1379,7 +1362,7 @@
           ctx.restore();
         }
 
-        /* ---------- 绘制收款图：统一背景 + 唯一的一个合一码 ---------- */
+        /* ---------- 绘制收款图：统一背景 + 合成一张 / 双码分开 ---------- */
         var HALF_THEMES = {
           cat:     { mode: "bold", left: ["#0abb63", "#059a4c"], right: ["#1b7fff", "#0b5ed7"], side: ["招财", "进宝"] },
           rainbow: { mode: "pale", left: ["#d8f7e4", "#b6efcb"], right: ["#dbeeff", "#bcd9ff"], side: ["好运", "来到"] },
@@ -1444,86 +1427,78 @@
           ctx.restore();
         }
 
-        /* ---------- 一个真正的合一码 ----------
-           图里只有一个二维码：它编码的是跳转页网址，
-           微信扫开显示微信收款码，支付宝扫开跳支付宝付款页。 */
-        var qrCache = { url: "", qr: null, error: "" };
-        function makeQR(url) {
-          if (qrCache.url === url) return qrCache.qr;
-          qrCache = { url: url, qr: null, error: "" };
-          if (typeof qrcode !== "function") { qrCache.error = "生成器没加载出来，刷新页面再试"; return null; }
-          try {
-            var qr = qrcode(0, "M");
-            qr.addData(url);
-            qr.make();
-            qrCache.qr = qr;
-          } catch (e) {
-            try {
-              var qr2 = qrcode(0, "L");
-              qr2.addData(url);
-              qr2.make();
-              qrCache.qr = qr2;
-            } catch (e2) { qrCache.error = "网址太长，换个短一点的网址"; }
+        /* ---------- 合成一张码：一张二维码，左半微信、右半支付宝 ----------
+           不是两个完整码并排：只取微信码的左半边、支付宝码的右半边，
+           沿中线拼成一个方码。当前页面直接生成，预览没问题就能下载。 */
+        function drawHalfQR(key, qx, qy, size, side) {
+          var brand = key === "wechat" ? WECHAT : ALIPAY;
+          var slot = state.slots[key];
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(side === "left" ? qx : qx + size / 2, qy, size / 2, size);
+          ctx.clip();
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(qx, qy, size, size);
+          if (R.sample) {
+            drawSampleQR(qx, qy, size, brand, key);
+          } else if (slot.clean) {
+            ctx.drawImage(slot.clean, qx, qy, size, size);
+          } else if (slot.img) {
+            var crop = Math.min(slot.img.naturalWidth, slot.img.naturalHeight);
+            ctx.drawImage(slot.img,
+              (slot.img.naturalWidth - crop) / 2, (slot.img.naturalHeight - crop) / 2, crop, crop,
+              qx, qy, size, size);
+          } else {
+            ctx.fillStyle = key === "wechat" ? "#eafaf1" : "#eaf2ff";
+            ctx.fillRect(qx, qy, size, size);
+            var hx = qx + (side === "left" ? size / 4 : size * 3 / 4);
+            ctx.textAlign = "center"; ctx.textBaseline = "middle";
+            ctx.fillStyle = brand; ctx.font = font("800", 58);
+            ctx.fillText(key === "wechat" ? "微信" : "支付宝", hx, qy + size / 2 - 52);
+            ctx.fillStyle = "#5b6a7a"; ctx.font = font("700", 42);
+            ctx.fillText("待上传", hx, qy + size / 2 + 22);
+            ctx.fillStyle = "#8a99ab"; ctx.font = font("600", 34);
+            ctx.fillText(side === "left" ? "左半边" : "右半边", hx, qy + size / 2 + 86);
           }
-          return qrCache.qr;
+          ctx.restore();
         }
-        function validPayUrl(u) { return /^https?:\/\/[^\s]+\.[^\s]+$/.test(u || ""); }
 
-        function drawSingleQR(cx, top) {
-          var frameW = 720, frameH = 782, fx = cx - frameW / 2;
+        function drawCombinedQR(cx, top) {
+          var qs = 640, pad = 50;
+          var frameW = qs + pad * 2, frameH = pad + qs + 26 + 62 + 38;
+          var fx = cx - frameW / 2;
+          var qx = cx - qs / 2, qy = top + pad;
           ctx.save();
           ctx.shadowColor = "rgba(0,0,0,.22)"; ctx.shadowBlur = 30; ctx.shadowOffsetY = 12;
           rr(fx, top, frameW, frameH, 38);
           ctx.fillStyle = "#ffffff"; ctx.fill();
           ctx.restore();
-          var qs = 640, qx = cx - qs / 2, qy = top + 34;
+          /* 一张二维码：左半裁微信码，右半裁支付宝码，中线拼合 */
           ctx.save();
-          rr(qx, qy, qs, qs, 16); ctx.clip();
-          ctx.fillStyle = "#ffffff"; ctx.fillRect(qx, qy, qs, qs);
-          if (R.sample) {
-            drawSampleQR(qx, qy, qs, WECHAT, "wechat");
-          } else if (validPayUrl(state.payUrl) && makeQR(state.payUrl)) {
-            var qr = qrCache.qr, n = qr.getModuleCount();
-            var cell = qs / (n + 4), off = cell * 2;
-            ctx.fillStyle = "#16181d";
-            for (var r = 0; r < n; r++) {
-              for (var c = 0; c < n; c++) {
-                if (qr.isDark(r, c)) {
-                  ctx.fillRect(qx + off + c * cell, qy + off + r * cell, cell + 0.6, cell + 0.6);
-                }
-              }
-            }
-          } else {
-            ctx.fillStyle = "#f2f6fa"; ctx.fillRect(qx, qy, qs, qs);
-            [[qx + 56, qy + 56, 1, 1, WECHAT], [qx + qs - 56, qy + 56, -1, 1, ALIPAY],
-             [qx + 56, qy + qs - 56, 1, -1, WECHAT], [qx + qs - 56, qy + qs - 56, -1, -1, ALIPAY]].forEach(function (k) {
-              ctx.strokeStyle = k[4]; ctx.lineWidth = 11; ctx.lineCap = "round";
-              ctx.beginPath();
-              ctx.moveTo(k[0] + k[2] * 74, k[1]);
-              ctx.lineTo(k[0], k[1]);
-              ctx.lineTo(k[0], k[1] + k[3] * 74);
-              ctx.stroke();
-            });
-            ctx.textAlign = "center"; ctx.textBaseline = "middle";
-            ctx.fillStyle = "#33475e"; ctx.font = font("800", 54);
-            ctx.fillText("待生成合一码", cx, qy + qs / 2 - 46);
-            ctx.fillStyle = "#7d8fa3"; ctx.font = font("600", 37);
-            var why = state.payUrl && !validPayUrl(state.payUrl)
-              ? "网址格式不对，检查第 4 步"
-              : (qrCache.error || "完成第 4 步，填入跳转页网址");
-            ctx.fillText(why, cx, qy + qs / 2 + 30);
-            ctx.fillText("这里就会出现能双扫的码", cx, qy + qs / 2 + 88);
-          }
+          rr(qx, qy, qs, qs, 18); ctx.clip();
+          drawHalfQR("wechat", qx, qy, qs, "left");
+          drawHalfQR("alipay", qx, qy, qs, "right");
           ctx.restore();
-          /* 码下方两个品牌签：说明这一张码两边都能扫 */
-          [["微信支付", WECHAT, cx - 168], ["支付宝", ALIPAY, cx + 168]].forEach(function (b) {
-            rr(b[2] - 152, top + 692, 304, 62, 31);
-            ctx.fillStyle = b[1]; ctx.fill();
-            ctx.fillStyle = "#ffffff";
-            ctx.font = font("800", 39);
-            ctx.textAlign = "center"; ctx.textBaseline = "middle";
-            ctx.fillText(b[0], b[2], top + 725);
-          });
+          rr(qx, qy, qs, qs, 18);
+          ctx.strokeStyle = "rgba(23,32,43,.12)"; ctx.lineWidth = 2; ctx.stroke();
+          /* 中线接缝，一眼看清左半微信、右半支付宝 */
+          line(cx, qy + 6, cx, qy + qs - 6, "rgba(255,255,255,.92)", 7);
+          line(cx, qy + 6, cx, qy + qs - 6, "rgba(23,32,43,.16)", 2);
+          /* 中心徽标压住接缝：左绿右蓝 */
+          var br = 58, by = qy + qs / 2;
+          ctx.save();
+          ctx.beginPath(); ctx.arc(cx, by, br, 0, Math.PI * 2); ctx.clip();
+          ctx.fillStyle = WECHAT; ctx.fillRect(cx - br, by - br, br, br * 2);
+          ctx.fillStyle = ALIPAY; ctx.fillRect(cx, by - br, br, br * 2);
+          ctx.restore();
+          ctx.beginPath(); ctx.arc(cx, by, br, 0, Math.PI * 2);
+          ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 9; ctx.stroke();
+          ctx.fillStyle = "#ffffff";
+          ctx.font = font("800", 64);
+          ctx.textAlign = "center"; ctx.textBaseline = "middle";
+          ctx.fillText("¥", cx, by + 3);
+          drawBrandPill("微信支付", WECHAT, cx - qs / 4, qy + qs + 26);
+          drawBrandPill("支付宝", ALIPAY, cx + qs / 4, qy + qs + 26);
           return top + frameH;
         }
 
@@ -1690,7 +1665,7 @@
           ctx.fillText(R.slogan, cx, pillY + 3);
         }
 
-        /* 吉祥物圆徽（合一码在码下方，分开时在两个码中间） */
+        /* 吉祥物圆徽（合成一张码时在码下方，分开时在两个码中间） */
         function drawMascotBadge(t, cx, cy, r) {
           if (t.style === "sticker") {
             ctx.save(); ctx.translate(cx, cy); ctx.rotate(-0.06); ctx.translate(-cx, -cy);
@@ -1726,7 +1701,7 @@
           if (t.style === "sticker") ctx.restore();
         }
 
-        /* 分开模式：把某一个收款码画进指定方框（没上传时画占位） */
+        /* 把某一个收款码画进指定方框（没上传时画占位） */
         function drawBrandQR(key, qx, qy, size) {
           var brand = key === "wechat" ? WECHAT : ALIPAY;
           var slot = state.slots[key];
@@ -1851,7 +1826,7 @@
             sample: !!opts.sample
           };
           if (R.template === "star") t.moonCut = "#232457";
-          var W = 1240, H = 1420;
+          var W = 1240, H = 1540; /* 合成一张码：单个方码，竖版更高 */
           if (R.mode === "separate" && R.layout === "side") { W = 1600; H = 1120; }
           else if (R.mode === "separate") { W = 1240; H = 1820; }
           var half = W / 2;
@@ -1892,13 +1867,13 @@
 
           ctx.fillStyle = ink;
           ctx.font = font("800", 66);
-          ctx.fillText("微信 · 支付宝 都能扫", half, pillY + 110);
+          ctx.fillText("一张码 · 微信支付宝", half, pillY + 110);
 
-          /* 唯一的一个二维码 */
-          var frameBottom = drawSingleQR(half, pillY + 162);
+          /* 合成一张码：一张二维码左半微信、右半支付宝 */
+          var frameBottom = drawCombinedQR(half, pillY + 170);
 
           /* 吉祥物 + 两边文案 */
-          var my = frameBottom + 94;
+          var my = frameBottom + 168;
           ctx.fillStyle = ink;
           ctx.font = font("800", 80);
           ctx.fillText(theme.side[0], 296, my);
@@ -1909,7 +1884,7 @@
 
           ctx.fillStyle = t.style === "retro" ? "#ffffff" : subInk;
           ctx.font = font("600", 40);
-          ctx.fillText("扫这一张码，就能付款", half, 1378);
+          ctx.fillText("左半微信 · 右半支付宝", half, H - 42);
 
           ctx = prevCtx; R = prevR;
         }
@@ -1920,23 +1895,22 @@
           canvasBox.className = "canvas-box " + (separate && state.layout === "side" ? "landscape" : "portrait");
           canvas.setAttribute("aria-label", separate
             ? "微信收款码和支付宝收款码分开展示的预览"
-            : "微信支付宝都能扫的合一收款码预览");
+            : "一张二维码左半微信右半支付宝的预览");
           document.querySelectorAll("[data-download]").forEach(function (btn) {
             btn.textContent = separate ? "下载双码图" : "下载收款图";
           });
-          /* 同步展示方式开关、说明和第 4 步的显隐 */
+          /* 同步展示方式开关和说明 */
           setPressed("mode-seg", "mode", state.mode);
           setPressed("layout-seg", "layout", state.layout);
           document.getElementById("layout-seg").hidden = !separate;
-          document.getElementById("publish-card").hidden = separate;
           document.getElementById("preview-hint").textContent = separate
             ? (state.layout === "side"
-              ? "左边微信码、右边支付宝码，客户用哪个扫哪个。点大图可以放大看最终效果。"
-              : "上面微信码、下面支付宝码，客户用哪个扫哪个。点大图可以放大看最终效果。")
-            : "图里只有一个二维码，这就是客户要扫的那张码。点大图可以放大看最终效果。";
+              ? "左边微信码、右边支付宝码，客户用哪个扫哪个。点任意模板，立刻弹窗看最终效果。"
+              : "上面微信码、下面支付宝码，客户用哪个扫哪个。点任意模板，立刻弹窗看最终效果。")
+            : "一张二维码：左半微信、右半支付宝。点任意模板，立刻弹窗看最终效果，满意直接下载。";
           document.getElementById("mode-note").textContent = separate
-            ? "两个码分开排在一张图里，不用跳转页，上传完两个码就能直接下载。喜欢分开好看的选这个。"
-            : "一张码双扫：需要完成第 4 步把跳转页放到网上。喜欢只贴一张码的选这个。";
+            ? "两个码各一张卡片排在同一张图里，可左右并列或上下排列，上传完直接下载。喜欢分开好看的选这个。"
+            : "当前页面直接生成：一张二维码，左半是你的微信码、右半是你的支付宝码，上传完就能下载，不用跳转。提醒：拼半的码两个 App 通常扫不出来，贴出去前务必实测；要保证能扫，选「双码分开」。";
           var t = TEMPLATES[state.template];
           document.getElementById("pairing").innerHTML =
             "当前配图：<b>" + t.name + "</b> · 配文案「<b>" + t.slogan + "</b>」";
@@ -1969,14 +1943,9 @@
           ctx.save();
           rr(qx + (size - badge) / 2, qy + (size - badge) / 2, badge, badge, badge * 0.24);
           ctx.clip();
-          if (R && R.mode === "separate") {
-            /* 分开时每个码中心只用自己品牌的颜色 */
-            ctx.fillStyle = brand;
-            ctx.fillRect(qx + (size - badge) / 2, qy + (size - badge) / 2, badge, badge);
-          } else {
-            ctx.fillStyle = WECHAT; ctx.fillRect(qx + (size - badge) / 2, qy + (size - badge) / 2, badge / 2, badge);
-            ctx.fillStyle = ALIPAY; ctx.fillRect(qx + size / 2, qy + (size - badge) / 2, badge / 2, badge);
-          }
+          /* 每个码中心只用自己品牌的颜色 */
+          ctx.fillStyle = brand;
+          ctx.fillRect(qx + (size - badge) / 2, qy + (size - badge) / 2, badge, badge);
           ctx.restore();
           ctx.fillStyle = "#ffffff";
           ctx.font = "800 " + Math.round(badge * 0.62) + "px " + FONTS.hei;
@@ -1994,7 +1963,7 @@
           btn.className = "tpl";
           btn.setAttribute("data-template", id);
           btn.setAttribute("aria-pressed", id === state.template ? "true" : "false");
-          btn.setAttribute("aria-label", "模板" + t.name + "，配文案「" + t.slogan + "」，点击看最终大图效果");
+          btn.setAttribute("aria-label", "模板" + t.name + "，配文案「" + t.slogan + "」，点击弹窗看最终效果");
           var thumb = document.createElement("canvas");
           thumb.setAttribute("aria-hidden", "true");
           var name = document.createElement("span");
@@ -2009,6 +1978,7 @@
           btn.appendChild(slogan);
           btn.appendChild(check);
           btn.addEventListener("click", function () {
+            /* 选完模板立刻弹窗显示最终效果，不用上移找预览 */
             applyTemplate(id);
             openModal();
           });
@@ -2035,15 +2005,15 @@
           draw();
         }
 
-        /* ---------- 展示方式：一张合一码 / 双码分开（左右或上下） ---------- */
+        /* ---------- 展示方式：合成一张码（拼半） / 双码分开（左右或上下） ---------- */
         document.getElementById("mode-seg").querySelectorAll("button").forEach(function (btn) {
           btn.addEventListener("click", function () {
             state.mode = btn.getAttribute("data-mode");
             draw();
             renderThumbs();
             setStatus(state.mode === "separate"
-              ? "已切到双码分开：微信码和支付宝码各占一边，上传完就能直接下载，不用跳转页。"
-              : "已切到一张合一码：完成第 4 步填入跳转页网址，就生成微信支付宝都能扫的一个码。", "ok");
+              ? "已切到双码分开：微信码和支付宝码各占一边，上传完就能直接下载。"
+              : "已切到合成一张码：一张二维码左半微信、右半支付宝，当前页面直接生成，预览没问题就能下载。", "ok");
           });
         });
         document.getElementById("layout-seg").querySelectorAll("button").forEach(function (btn) {
@@ -2076,20 +2046,18 @@
           var t = TEMPLATES[state.template];
           modalName.textContent = t.name + (state.mode === "separate"
             ? " · 双码分开（" + (state.layout === "side" ? "左右并列" : "上下排列") + "）"
-            : " · 一张合一码");
+            : " · 合成一张码");
           modalSlogan.textContent = "配文案：「" + t.slogan + "」";
           modalImg.src = canvas.toDataURL("image/png");
           var both = state.slots.wechat.img && state.slots.alipay.img;
           if (state.mode === "separate") {
             modalNote.textContent = both
               ? "微信码和支付宝码分开展示，客户用哪个扫哪个。左右切换换模板对比，满意就下载。"
-              : "先上传微信和支付宝两个收款码，图里两个位置就会换成你的码。左右切换可以先挑模板。";
+              : "左右切换可以先挑模板。";
           } else {
-            modalNote.textContent = validPayUrl(state.payUrl)
-              ? "图里这一个码，微信和支付宝都能扫。左右切换换模板对比。"
-              : (both
-                ? "两个码都齐了。完成第 4 步填入跳转页网址，这里就会生成能双扫的合一码。"
-                : "先上传微信和支付宝两个收款码，再完成第 4 步，就能生成合一码。");
+            modalNote.textContent = both
+              ? "一张二维码：左半微信、右半支付宝。左右切换换模板对比，满意就下载；贴出去前请先实测能不能扫。"
+              : "左右切换可以先挑模板。";
           }
         }
         function openModal() {
@@ -2113,8 +2081,7 @@
         document.getElementById("modal-close").addEventListener("click", closeModal);
         document.getElementById("modal-use").addEventListener("click", function () {
           closeModal();
-          setStatus("已选用「" + TEMPLATES[state.template].name + "」模板，检查预览没问题就可以下载。", "ok");
-          document.getElementById("h-preview").scrollIntoView({ behavior: "smooth", block: "start" });
+          setStatus("已选用「" + TEMPLATES[state.template].name + "」模板，没问题就可以下载。", "ok");
         });
         document.getElementById("modal-prev").addEventListener("click", function () { stepTemplate(-1); });
         document.getElementById("modal-next").addEventListener("click", function () { stepTemplate(1); });
@@ -2218,9 +2185,7 @@
                 : name + "已放好，但没识别准，建议换一张更清楚的截图。再上传另一个。", cleaned ? "ok" : "warn");
             } else {
               setStatus(cleaned
-                ? (state.mode === "separate"
-                  ? "两个码都齐了，双码分开模式可以直接下载；想只贴一张码，可切到合一码再完成第 4 步。"
-                  : "两个码都齐了。去第 4 步下载跳转页，放到网上后把网址粘回来，就生成能双扫的合一码。")
+                ? "两个码都齐了，预览没问题就可以直接下载。"
                 : "两个码都齐了。有一个没识别准，建议换一张更清楚的截图再试。", cleaned ? "ok" : "warn");
             }
           };
@@ -2295,7 +2260,7 @@
         /* ---------- 店名（唯一的自定义） ---------- */
         document.getElementById("shop-name").addEventListener("input", function (e) { state.shop = e.target.value; draw(); });
 
-        /* ---------- 下载 / 复制 ---------- */
+        /* ---------- 下载 ---------- */
         function ready() {
           if (!state.slots.wechat.img || !state.slots.alipay.img) {
             setStatus("先把微信和支付宝两个收款码都上传，再下载。", "warn");
@@ -2303,14 +2268,7 @@
             document.getElementById("slot-wechat").scrollIntoView({ behavior: "smooth", block: "center" });
             return false;
           }
-          if (state.mode === "separate") return true; /* 分开模式不用跳转页，两个码齐了就能下 */
-          if (!validPayUrl(state.payUrl)) {
-            setStatus("还差第 4 步：把跳转页放到网上，将网址粘进来生成合一码后才能下载。不想做这步，也可以切到「双码分开」直接下载。", "warn");
-            if (modal.classList.contains("open")) closeModal();
-            document.getElementById("h-publish").scrollIntoView({ behavior: "smooth", block: "start" });
-            return false;
-          }
-          return true;
+          return true; /* 两个码齐了，当前页面生成的图直接就能下载 */
         }
         function fileName(key) {
           var shop = state.shop.trim().replace(/[\\/:*?"<>|]/g, "");
@@ -2340,118 +2298,10 @@
               if (!ok) { setStatus("生成失败，再点一次试试。", "warn"); return; }
               setStatus(state.mode === "separate"
                 ? "已下载双码图。贴出去之前，用微信扫微信码、支付宝扫支付宝码，确认收款人是你本人。"
-                : "已下载收款图，图里只有一个码。贴出去之前，分别用微信和支付宝扫一遍确认都能付款。", "ok");
+                : "已下载合成一张码。贴出去之前务必用微信和支付宝各扫一次实测，扫不出来就改用双码分开。", "ok");
             });
           });
         });
-        document.querySelectorAll("[data-copy]").forEach(function (btn) {
-          btn.addEventListener("click", function () {
-            if (!ready()) return;
-            if (!navigator.clipboard || !window.ClipboardItem) {
-              setStatus("这个浏览器不支持复制图片，请用「下载收款图」。", "warn"); return;
-            }
-            draw();
-            canvas.toBlob(function (blob) {
-              if (!blob) { setStatus("生成失败，再点一次试试。", "warn"); return; }
-              navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]).then(function () {
-                setStatus("已复制收款图，可以直接粘贴到微信里发出去。", "ok");
-              }, function () {
-                setStatus("复制没成功，请用「下载收款图」。", "warn");
-              });
-            }, "image/png");
-          });
-        });
-
-        /* ---------- 第 4 步：生成跳转页 + 填网址生成合一码 ---------- */
-        function slotImageDataURL(key) {
-          var slot = state.slots[key];
-          if (slot.clean) return slot.clean.toDataURL("image/png");
-          if (!slot.img) return "";
-          var c = document.createElement("canvas");
-          var side = Math.min(900, slot.img.naturalWidth, slot.img.naturalHeight);
-          c.width = side; c.height = side;
-          var x = c.getContext("2d");
-          x.fillStyle = "#ffffff"; x.fillRect(0, 0, side, side);
-          x.drawImage(slot.img,
-            (slot.img.naturalWidth - side) / 2, (slot.img.naturalHeight - side) / 2, side, side,
-            0, 0, side, side);
-          return c.toDataURL("image/png");
-        }
-        function escHtml(t) {
-          return String(t || "").replace(/&/g, "&amp;").replace(/</g, "&lt;")
-            .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-        }
-        function buildPayPage() {
-          var cfg = {
-            shop: state.shop.trim(),
-            slogan: TEMPLATES[state.template].slogan,
-            wechatImg: slotImageDataURL("wechat"),
-            alipayImg: slotImageDataURL("alipay"),
-            wechatLink: state.slots.wechat.data || "",
-            alipayLink: state.slots.alipay.data || ""
-          };
-          var title = cfg.shop ? cfg.shop + " · 扫码付款" : "扫码付款";
-          var lines = [
-            "<!doctype html>",
-            '<html lang="zh-CN"><head><meta charset="utf-8">',
-            '<meta name="viewport" content="width=device-width, initial-scale=1">',
-            "<title>" + escHtml(title) + "</title>",
-            "<style>",
-            "body{margin:0;font-family:'PingFang SC','Microsoft YaHei',sans-serif;background:#f4f6f8;color:#17202b;text-align:center;padding:28px 18px 40px}",
-            "h1{font-size:24px;margin:0 0 6px}.slogan{color:#5b6a7a;margin:0 0 22px;font-size:15px}",
-            ".card{background:#fff;border-radius:20px;padding:22px 18px 18px;margin:0 auto 18px;max-width:380px;box-shadow:0 8px 28px rgba(23,32,43,.10)}",
-            ".card h2{margin:0 0 14px;font-size:19px}.wx h2{color:#06a050}.ali h2{color:#1677ff}",
-            ".card img{width:min(78vw,320px);height:auto;display:block;margin:0 auto;border:1px solid #e3e9f0;border-radius:12px}",
-            ".tip{color:#5b6a7a;font-size:15px;line-height:1.6;margin:14px 0 0}",
-            ".btn{display:block;margin:16px auto 0;max-width:320px;padding:14px;border-radius:12px;background:#1677ff;color:#fff;text-decoration:none;font-weight:700;font-size:16px}",
-            ".hide{display:none}",
-            "</style></head><body>",
-            "<h1>" + escHtml(cfg.shop || "扫码付款") + "</h1>",
-            '<p class="slogan">' + escHtml(cfg.slogan) + "</p>",
-            '<section class="card wx" id="wx"><h2>微信支付</h2>',
-            '<img alt="微信收款码" src="' + cfg.wechatImg + '">',
-            '<p class="tip">长按上面的二维码，识别后就能付款</p></section>',
-            '<section class="card ali" id="ali"><h2>支付宝</h2>',
-            '<img alt="支付宝收款码" src="' + cfg.alipayImg + '">',
-            '<p class="tip">长按上面的二维码，识别后就能付款</p>',
-            '<a class="btn hide" id="ali-btn" href="#">打开支付宝付款</a></section>',
-            "<script>",
-            "var CFG=" + JSON.stringify(cfg).replace(/</g, "\\u003c") + ";",
-            "var ua=navigator.userAgent||'';",
-            "var isWx=/MicroMessenger/i.test(ua), isAli=/AlipayClient/i.test(ua);",
-            "var wx=document.getElementById('wx'), ali=document.getElementById('ali'), btn=document.getElementById('ali-btn');",
-            "if(/^https?:\\/\\//.test(CFG.alipayLink)){btn.href=CFG.alipayLink;btn.classList.remove('hide');}",
-            "if(isAli){wx.classList.add('hide');if(/^https?:\\/\\//.test(CFG.alipayLink)){location.replace(CFG.alipayLink);}}",
-            "else if(isWx){ali.classList.add('hide');}",
-            "<\/script></body></html>"
-          ];
-          return lines.join("\n");
-        }
-        document.getElementById("btn-paypage").addEventListener("click", function () {
-          if (!state.slots.wechat.img || !state.slots.alipay.img) {
-            setStatus("先把微信和支付宝两个收款码都上传，再下载跳转页。", "warn");
-            document.getElementById("slot-wechat").scrollIntoView({ behavior: "smooth", block: "center" });
-            return;
-          }
-          var blob = new Blob([buildPayPage()], { type: "text/html;charset=utf-8" });
-          var url = URL.createObjectURL(blob);
-          var a = document.createElement("a");
-          a.href = url; a.download = "pay.html";
-          document.body.appendChild(a); a.click(); a.remove();
-          setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
-          setStatus("跳转页 pay.html 已下载。把它放到 GitHub Pages 或你的网站上，能打开后把网址粘到第 4 步的框里。", "ok");
-        });
-        document.getElementById("pay-url").addEventListener("input", function (e) {
-          state.payUrl = e.target.value.trim();
-          qrCache = { url: "", qr: null, error: "" };
-          draw();
-          if (validPayUrl(state.payUrl)) {
-            setStatus("合一码已生成：预览里这一个码，微信和支付宝都能扫。下载前自己先各扫一遍确认。", "ok");
-          } else if (state.payUrl) {
-            setStatus("网址格式不对，要以 https:// 开头，粘贴打开 pay.html 的完整网址。", "warn");
-          }
-        });
-
         draw();
         renderThumbs();
       })();
